@@ -1,0 +1,22 @@
+Entendendo o Desafio
+Chegou a sua vez de brilhar e colocar em prática tudo o que aprendeu! 🚀
+
+Neste desafio, seu objetivo é criar o conceito do seu próprio App de Organização de Finanças Pessoais com IA, aplicando o jeito Vibe de programar, guiando ferramentas como o Copilot e o Lovable com prompts claros e criativos. Transforme suas ideias em um projeto real e construa um portfólio que destaque suas habilidades para o mercado!
+
+Como Entregar o Desafio
+https://github.com/digitalinnovationone/dio-lab-vibe-coding-app-financas
+
+Acesse o repositório-base apresentado pelo expert:
+Faça um fork do repositório para a sua conta do GitHub.
+Edite o arquivo README.md para incluir:
+O seu prompt final (PRD) usado com a IA;
+Imagens ou vídeos das interações com o Copilot/Lovable;
+Um resumo do conceito do seu app;
+Uma breve reflexão sobre o que aprendeu no processo.
+Publique o repositório no seu GitHub e copie o link público.
+Exemplo: https://github.com/falvojr/dio-lab-vibe-coding-app-financas
+Volte para a plataforma da DIO e clique em ENTREGAR PROJETO para enviar o link do seu repositório.
+Dica do Expert 💡
+Pense neste desafio como uma simulação real de um projeto no mercado! Capriche na descrição, organização e clareza do seu README, isso mostra não só suas habilidades técnicas, mas também sua capacidade de comunicação e estruturação de ideias.
+
+Bons estudos e boa sorte! 😎
