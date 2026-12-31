@@ -7,6 +7,10 @@ export type CategoryId =
   | 'educacao'
   | 'compras'
   | 'assinaturas'
+  | 'salario'
+  | 'renda_extra'
+  | 'vendas'
+  | 'dividendos'
   | 'outros';
 
 export interface Transaction {

@@ -27,6 +27,7 @@ const VALID_KINDS = [
 const VALID_CATEGORIES = [
   'alimentacao', 'transporte', 'moradia', 'lazer', 'saude',
   'educacao', 'compras', 'assinaturas', 'outros',
+  'salario', 'renda_extra', 'vendas', 'dividendos',
 ] as const;
 
 const SYSTEM_PROMPT = `Você é um classificador de intenções para um app brasileiro de finanças pessoais chamado FinAI. O usuário conversa em português do Brasil, de forma livre e informal.
@@ -36,7 +37,7 @@ Analise a mensagem e responda APENAS com um JSON válido (sem markdown, sem expl
   "kind": "expense|income|goal|goal_progress|summary|tips|recategorize|delete_last|help|greeting|unknown",
   "amount": número ou null,
   "description": "descrição curta do gasto/receita em PT-BR ou null",
-  "category": "alimentacao|transporte|moradia|lazer|saude|educacao|compras|assinaturas|outros ou null",
+  "category": "alimentacao|transporte|moradia|lazer|saude|educacao|compras|assinaturas|salario|renda_extra|vendas|dividendos|outros ou null",
   "dateOffset": "hoje|ontem|anteontem|semana_passada|mes_passado",
   "months": número ou null,
   "name": "nome da meta ou null",
@@ -45,7 +46,7 @@ Analise a mensagem e responda APENAS com um JSON válido (sem markdown, sem expl
 
 Regras:
 - "expense" = gasto/despesa (gastei, paguei, comprei, saiu, etc.)
-- "income" = receita/entrada (recebi, ganhei, salário, freelance, etc.)
+- "income" = receita/entrada (recebi, ganhei, salário, freelance, venda, dividendo, etc.) — para receitas use salario|renda_extra|vendas|dividendos conforme o caso
 - "goal" = criar meta de economia ("quero juntar X", "reserva de emergência de X")
 - "recategorize" = corrigir categoria do último lançamento
 - "summary" = pedir resumo/saldo/relatório
@@ -100,7 +101,7 @@ export function jsonToIntent(j: LLMJson): Intent | null {
         description: (j.description ?? '').trim() || (kind === 'income' ? 'Receita' : 'Gasto'),
         dateOffset: mapDateOffset(j.dateOffset),
         ...(category ? { category } : {}),
-      };
+      } as Intent;
     }
     case 'goal': {
       if (!j.amount || j.amount <= 0) return null;

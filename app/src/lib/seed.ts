@@ -33,6 +33,7 @@ function isoDate(y: number, m: number, d: number): string {
 interface SeedProfile {
   salary: number;
   freelance?: number;
+  dividendo?: number;
   rent: number;
   condominio?: number;
   energia: number;
@@ -50,7 +51,7 @@ interface SeedProfile {
 
 const PROFILES: Record<string, SeedProfile> = {
   ana: {
-    salary: 3800, freelance: 900, rent: 1100, condominio: 380, energia: 160,
+    salary: 3800, freelance: 900, dividendo: 120, rent: 1100, condominio: 380, energia: 160,
     agua: 70, internet: 110, telefone: 45, saudePlano: 320, escola: 450,
     mercadoMensal: 950, transporteMensal: 280, lazerBudget: 350, comprasBudget: 300,
     extraIncome: [{ desc: 'venda de produtos', amount: 250, months: [1, 3, 5] }],
@@ -61,7 +62,7 @@ const PROFILES: Record<string, SeedProfile> = {
     lazerBudget: 200, comprasBudget: 200,
   },
   carla: {
-    salary: 5200, freelance: 1400, rent: 1600, condominio: 450, energia: 210,
+    salary: 5200, freelance: 1400, dividendo: 260, rent: 1600, condominio: 450, energia: 210,
     agua: 85, internet: 130, telefone: 55, saudePlano: 420, escola: 780,
     mercadoMensal: 1200, transporteMensal: 350, lazerBudget: 500, comprasBudget: 450,
     extraIncome: [{ desc: 'freela design', amount: 600, months: [0, 2, 4] }],
@@ -73,7 +74,7 @@ const PROFILES: Record<string, SeedProfile> = {
     extraIncome: [{ desc: 'venda de carro antigo', amount: 900, months: [4] }],
   },
   elisa: {
-    salary: 2900, freelance: 700, rent: 850, energia: 130, agua: 50,
+    salary: 2900, freelance: 700, dividendo: 60, rent: 850, energia: 130, agua: 50,
     internet: 95, telefone: 38, saudePlano: 210, mercadoMensal: 700,
     transporteMensal: 200, lazerBudget: 400, comprasBudget: 350,
     extraIncome: [{ desc: 'freela tradução', amount: 350, months: [1, 3] }],
@@ -117,9 +118,15 @@ const FIXED_EXPENSES: { desc: string; cat: CategoryId; day: number }[] = [
   { desc: 'amazon prime', cat: 'assinaturas', day: 22 },
 ];
 
+function extraIncomeCat(desc: string): CategoryId {
+  if (/venda/i.test(desc)) return 'vendas';
+  if (/freela|freelance/i.test(desc)) return 'renda_extra';
+  return 'outros';
+}
+
 function buildScheduled(p: SeedProfile): Omit<ScheduledItem, 'id'>[] {
   const items: Omit<ScheduledItem, 'id'>[] = [
-    { type: 'income', amount: p.salary, category: 'outros', description: 'salário', dayOfMonth: 5 },
+    { type: 'income', amount: p.salary, category: 'salario', description: 'salário', dayOfMonth: 5 },
     { type: 'expense', amount: p.rent, category: 'moradia', description: 'aluguel', dayOfMonth: 10 },
     { type: 'expense', amount: p.energia, category: 'moradia', description: 'conta de energia (estimativa)', dayOfMonth: 15 },
     { type: 'expense', amount: p.agua, category: 'moradia', description: 'conta de água (estimativa)', dayOfMonth: 18 },
@@ -131,9 +138,9 @@ function buildScheduled(p: SeedProfile): Omit<ScheduledItem, 'id'>[] {
   if (p.condominio) items.push({ type: 'expense', amount: p.condominio, category: 'moradia', description: 'condomínio', dayOfMonth: 12 });
   if (p.saudePlano) items.push({ type: 'expense', amount: p.saudePlano, category: 'saude', description: 'plano de saúde', dayOfMonth: 5 });
   if (p.escola) items.push({ type: 'expense', amount: p.escola, category: 'educacao', description: 'escola', dayOfMonth: 7 });
-  if (p.freelance) items.push({ type: 'income', amount: p.freelance, category: 'outros', description: 'freelance (estimativa)', dayOfMonth: 20 });
+  if (p.freelance) items.push({ type: 'income', amount: p.freelance, category: 'renda_extra', description: 'freelance (estimativa)', dayOfMonth: 20 });
   for (const ex of p.extraIncome ?? []) {
-    items.push({ type: 'income', amount: ex.amount, category: 'outros', description: `${ex.desc} (estimativa)`, dayOfMonth: 15 });
+    items.push({ type: 'income', amount: ex.amount, category: extraIncomeCat(ex.desc), description: `${ex.desc} (estimativa)`, dayOfMonth: 15 });
   }
   return items;
 }
@@ -165,13 +172,16 @@ export function seedState(userId: string): FinAIState {
     const dim = (d: number) => Math.min(d, lastDay);
 
     // rendas
-    push('income', p.salary, 'outros', 'salário', isoDate(y, m, dim(5)));
+    push('income', p.salary, 'salario', 'salário', isoDate(y, m, dim(5)));
     if (p.freelance && rand() < 0.75) {
-      push('income', p.freelance * (0.8 + rand() * 0.5), 'outros', 'freelance', isoDate(y, m, dim(20)));
+      push('income', p.freelance * (0.8 + rand() * 0.5), 'renda_extra', 'freelance', isoDate(y, m, dim(20)));
+    }
+    if (p.dividendo) {
+      push('income', p.dividendo * (0.9 + rand() * 0.2), 'dividendos', 'dividendos de investimentos', isoDate(y, m, dim(12)));
     }
     for (const ex of p.extraIncome ?? []) {
       if (ex.months.includes(back)) {
-        push('income', ex.amount, 'outros', ex.desc, isoDate(y, m, dim(15)));
+        push('income', ex.amount, extraIncomeCat(ex.desc), ex.desc, isoDate(y, m, dim(15)));
       }
     }
 

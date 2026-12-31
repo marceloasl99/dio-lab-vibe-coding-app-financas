@@ -77,6 +77,10 @@ const pt: Record<string, string> = {
   saldoProjetado: 'Saldo estimado p/ fim do mês',
   semProgramados: 'Nenhum lançamento programado ainda.',
   ateDia: 'até dia',
+  detHint: 'Passe o mouse sobre uma categoria para ver os lançamentos',
+  detData: 'Data',
+  detDesc: 'Descrição',
+  detValor: 'Valor',
 };
 
 const en: Record<string, string> = {
@@ -147,6 +151,10 @@ const en: Record<string, string> = {
   saldoProjetado: 'Estimated month-end balance',
   semProgramados: 'No scheduled transactions yet.',
   ateDia: 'until day',
+  detHint: 'Hover over a category to see its transactions',
+  detData: 'Date',
+  detDesc: 'Description',
+  detValor: 'Amount',
 };
 
 export function t(lang: Lang, key: string): string {

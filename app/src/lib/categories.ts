@@ -18,10 +18,22 @@ export const CATEGORIES: Category[] = [
   { id: 'assinaturas', label: 'Assinaturas', icon: '🔁', keywords: ['assinatura', 'assinatura', 'netflix', 'spotify', 'amazon prime', 'prime video', 'disney', 'hbo', 'globoplay', 'deezer', 'icloud', 'google one', 'microsoft 365', 'adobe'] },
 ];
 
+/** Categorias de entrada (receitas) — separadas das de despesa. */
+export const INCOME_CATEGORIES: Category[] = [
+  { id: 'salario', label: 'Salário', icon: '🧾', keywords: ['salario', 'salário', 'holerite', 'provento', 'ordenado', 'pagamento fixo', 'clt', 'contrato'] },
+  { id: 'renda_extra', label: 'Renda extra', icon: '💼', keywords: ['freelance', 'freela', 'bico', 'renda extra', 'comissao', 'comissão', 'bonus', 'bônus', '13 salario', 'ferias', 'férias', 'extra'] },
+  { id: 'vendas', label: 'Vendas', icon: '🏷️', keywords: ['venda', 'vendi', 'mercadoria', 'revenda', 'marketplace', 'produto', 'cliente pagou'] },
+  { id: 'dividendos', label: 'Dividendos', icon: '📈', keywords: ['dividendo', 'dividendos', 'aplicacao', 'investimento', 'cdb', 'tesouro', 'fii', 'rendimento', 'juros'] },
+];
+
 export const DEFAULT_CATEGORY: CategoryId = 'outros';
 
 export function categoryById(id: CategoryId): Category {
-  return CATEGORIES.find((c) => c.id === id) ?? { id: 'outros', label: 'Outros', icon: '📦', keywords: [] };
+  return (
+    CATEGORIES.find((c) => c.id === id) ??
+    INCOME_CATEGORIES.find((c) => c.id === id) ??
+    { id: 'outros', label: 'Outros', icon: '📦', keywords: [] }
+  );
 }
 
 /** Remove acentos e coloca em minúsculas para facilitar o matching. */
@@ -38,7 +50,7 @@ export function guessCategory(text: string): CategoryId {
   // Pontua cada categoria pelo número de keywords encontradas
   let best: CategoryId = DEFAULT_CATEGORY;
   let bestScore = 0;
-  for (const cat of CATEGORIES) {
+  for (const cat of [...CATEGORIES, ...INCOME_CATEGORIES]) {
     let score = 0;
     for (const kw of cat.keywords) {
       const nkw = normalize(kw);
@@ -55,7 +67,7 @@ export function guessCategory(text: string): CategoryId {
 /** Encontra a categoria mencionada explicitamente no texto (para recategorização). */
 export function findCategoryMention(text: string): CategoryId | null {
   const t = normalize(text);
-  for (const cat of CATEGORIES) {
+  for (const cat of [...CATEGORIES, ...INCOME_CATEGORIES]) {
     for (const kw of cat.keywords) {
       if (t.includes(normalize(kw))) return cat.id;
     }

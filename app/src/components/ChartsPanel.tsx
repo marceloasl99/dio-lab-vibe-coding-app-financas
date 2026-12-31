@@ -117,6 +117,7 @@ function buildBuckets(transactions: Transaction[], period: PeriodId, customFrom:
 /* ---------- gráfico divergente entradas × saídas por categoria ---------- */
 
 function DivergingChart({ transactions, lang }: { transactions: Transaction[]; lang: Lang }) {
+  const [activeCat, setActiveCat] = useState<CategoryId | null>(null);
   const rows = useMemo(() => {
     const map = new Map<string, { income: number; expense: number }>();
     for (const tx of transactions) {
@@ -145,7 +146,12 @@ function DivergingChart({ transactions, lang }: { transactions: Transaction[]; l
         <span className="diverging-tag in">{t(lang, 'entradas')}</span>
       </div>
       {rows.map((r) => (
-        <div key={r.id} className="diverging-row">
+        <div
+          key={r.id}
+          className={`diverging-row ${activeCat === r.id ? 'active' : ''}`}
+          onMouseEnter={() => setActiveCat(r.id)}
+          onMouseLeave={() => setActiveCat(null)}
+        >
           <div className="diverging-bar out" style={{ width: `${pct(r.expense)}%` }} title={`${r.cat.label}: −${formatBRL(r.expense)}`}>
             <span className="diverging-val">{r.expense > 0 ? formatBRL(r.expense) : ''}</span>
           </div>
@@ -157,6 +163,52 @@ function DivergingChart({ transactions, lang }: { transactions: Transaction[]; l
           </div>
         </div>
       ))}
+      <CategoryDetail transactions={transactions} category={activeCat} lang={lang} />
+    </div>
+  );
+}
+
+/** Mini-tabela com os lançamentos da categoria em hover. */
+function CategoryDetail({ transactions, category, lang }: {
+  transactions: Transaction[];
+  category: CategoryId | null;
+  lang: Lang;
+}) {
+  if (!category) {
+    return <p className="det-hint">{t(lang, 'detHint')}</p>;
+  }
+  const cat = categoryById(category);
+  const items = transactions
+    .filter((tx) => tx.category === category)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 8);
+
+  return (
+    <div className="cat-detail">
+      <div className="cat-detail-head">
+        <strong>{cat.icon} {cat.label}</strong>
+        <span>{items.length} {lang === 'en' ? 'transactions' : 'lançamentos'}</span>
+      </div>
+      <table className="cat-table">
+        <thead>
+          <tr>
+            <th>{t(lang, 'detData')}</th>
+            <th>{t(lang, 'detDesc')}</th>
+            <th>{t(lang, 'detValor')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((tx) => (
+            <tr key={tx.id}>
+              <td>{tx.date.split('-').reverse().join('/')}</td>
+              <td>{tx.description}</td>
+              <td className={tx.type === 'income' ? 'val-in' : 'val-out'}>
+                {tx.type === 'income' ? '+' : '−'}{formatBRL(tx.amount)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
