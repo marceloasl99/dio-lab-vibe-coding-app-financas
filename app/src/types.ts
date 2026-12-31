@@ -40,10 +40,20 @@ export interface Tip {
   createdAt: number;
 }
 
+export interface ScheduledItem {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  category: CategoryId;
+  description: string;
+  dayOfMonth: number; // 1-31, dia de vencimento recorrente mensal
+}
+
 export interface FinAIState {
   transactions: Transaction[];
   goals: Goal[];
   messages: ChatMessage[];
   tips: Tip[];
+  scheduled: ScheduledItem[];
   onboardingDone: boolean;
 }

@@ -8,6 +8,7 @@ import TopBar, { type TabId } from './components/TopBar';
 import AnalysisTab from './components/AnalysisTab';
 import ProfileTab from './components/ProfileTab';
 import HelpTab from './components/HelpTab';
+import MonthPanel from './components/MonthPanel';
 import ApiLog from './components/ApiLog';
 import Footer from './components/Footer';
 import type { PrefsApi } from './lib/prefs';
@@ -34,8 +35,11 @@ function Workspace({ user, onExit, prefsApi }: { user: UserProfile; onExit: () =
       />
       <main className="tab-content">
         {tab === 'assistant' && (
-          <div className="chat-center">
-            <Chat finai={finai} prefsApi={prefsApi} userName={user.name} />
+          <div className="assistant-layout">
+            <div className="chat-center">
+              <Chat finai={finai} prefsApi={prefsApi} userName={user.name} />
+            </div>
+            <MonthPanel finai={finai} lang={lang} />
           </div>
         )}
         {tab === 'analysis' && <AnalysisTab finai={finai} lang={lang} />}

@@ -70,6 +70,13 @@ const pt: Record<string, string> = {
   apiLog: 'Log da API (dev)',
   apiLogVazio: 'Nenhuma chamada ainda. Converse no Assistente para gerar tráfego.',
   apiLimpar: 'Limpar',
+  // painel lateral
+  resumoMes: 'Resumo do mês',
+  programadosFuturos: 'Lançamentos programados',
+  proximasOcorrencias: 'Próximas ocorrências',
+  saldoProjetado: 'Saldo estimado p/ fim do mês',
+  semProgramados: 'Nenhum lançamento programado ainda.',
+  ateDia: 'até dia',
 };
 
 const en: Record<string, string> = {
@@ -133,6 +140,13 @@ const en: Record<string, string> = {
   apiLog: 'API log (dev)',
   apiLogVazio: 'No calls yet. Chat in the Assistant tab to generate traffic.',
   apiLimpar: 'Clear',
+  // side panel
+  resumoMes: 'Month summary',
+  programadosFuturos: 'Scheduled transactions',
+  proximasOcorrencias: 'Upcoming occurrences',
+  saldoProjetado: 'Estimated month-end balance',
+  semProgramados: 'No scheduled transactions yet.',
+  ateDia: 'until day',
 };
 
 export function t(lang: Lang, key: string): string {

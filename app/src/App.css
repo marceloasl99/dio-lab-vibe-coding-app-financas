@@ -388,8 +388,50 @@ body {
 .topbar-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 
 .tab-content { flex: 1; min-height: 0; overflow: hidden; }
-.chat-center { height: 100%; max-width: 980px; margin: 0 auto; width: 100%; display: flex; }
+.assistant-layout { display: flex; height: 100%; }
+.chat-center { flex: 1; min-width: 0; height: 100%; max-width: 980px; margin: 0 auto; width: 100%; display: flex; }
 .chat-center .chat { flex: 1; }
+
+/* ===== Painel lateral (resumo do mês + programados) ===== */
+.month-panel {
+  width: 350px;
+  min-width: 350px;
+  height: 100%;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--bg-panel);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.month-summary { display: flex; flex-direction: column; gap: 8px; }
+.ms-row { display: flex; justify-content: space-between; font-size: 14px; }
+.ms-row span { color: var(--text-dim); }
+.ms-row.balance { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; font-size: 15px; }
+.ms-projection {
+  margin-top: 12px;
+  background: var(--accent-dim);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px;
+}
+.ms-projection span { color: var(--text-dim); }
+.sched-list { list-style: none; display: flex; flex-direction: column; }
+.sched-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.sched-item:last-child { border-bottom: none; }
+.sched-date { color: var(--text-dim); font-size: 11px; min-width: 38px; }
+.sched-desc { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-amount { font-weight: 600; font-size: 12px; }
+.sched-amount.income { color: var(--accent); }
+.sched-amount.expense { color: var(--danger); }
+.sched-note { font-size: 10px; color: var(--text-dim); margin-top: 8px; }
 
 .tab-scroll { height: 100%; overflow-y: auto; }
 .tab-inner {
@@ -593,6 +635,9 @@ body {
   .stats-grid.kpi-row { grid-template-columns: 1fr 1fr; }
   .topbar-clock { display: none; }
   .topbar-tabs { overflow-x: auto; }
+  .assistant-layout { flex-direction: column; }
+  .month-panel { width: 100%; min-width: 0; max-height: 45vh; border-left: none; border-top: 1px solid var(--border); }
+  .chat-center { max-width: none; }
 }
 @media (max-width: 640px) {
   .stats-grid.kpi-row { grid-template-columns: 1fr; }

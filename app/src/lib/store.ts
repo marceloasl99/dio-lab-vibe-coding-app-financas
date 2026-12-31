@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FinAIState, Transaction, Goal, ChatMessage, Tip } from '../types';
+import { seedState } from './seed';
 
 function storageKey(userId: string): string {
-  return `finai-state-v1-${userId}`;
+  return `finai-state-v2-${userId}`;
 }
 
 const DEFAULT_STATE: FinAIState = {
@@ -10,15 +11,21 @@ const DEFAULT_STATE: FinAIState = {
   goals: [],
   messages: [],
   tips: [],
+  scheduled: [],
   onboardingDone: false,
 };
 
-function loadState(key: string): FinAIState {
+function loadState(key: string, userId: string): FinAIState {
   try {
     const raw = localStorage.getItem(key);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as FinAIState;
-    return { ...DEFAULT_STATE, ...parsed };
+    if (!raw) {
+      // Primeiro acesso do perfil: popula com dados fictícios de demonstração
+      const seeded = seedState(userId);
+      localStorage.setItem(key, JSON.stringify(seeded));
+      return seeded;
+    }
+    const parsed = JSON.parse(raw) as Partial<FinAIState>;
+    return { ...DEFAULT_STATE, ...parsed, scheduled: parsed.scheduled ?? [] };
   } catch {
     return DEFAULT_STATE;
   }
@@ -32,7 +39,7 @@ export function uid(prefix = 'id'): string {
 
 export function useFinAI(userId: string) {
   const key = storageKey(userId);
-  const [state, setState] = useState<FinAIState>(() => loadState(key));
+  const [state, setState] = useState<FinAIState>(() => loadState(key, userId));
 
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(state));

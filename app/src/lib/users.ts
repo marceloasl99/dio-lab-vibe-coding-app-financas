@@ -23,6 +23,7 @@ export function findUser(id: string): UserProfile | undefined {
 export function clearAllUserData(): void {
   for (const u of TEST_USERS) {
     localStorage.removeItem(`finai-state-v1-${u.id}`);
+    localStorage.removeItem(`finai-state-v2-${u.id}`);
   }
   localStorage.removeItem('finai-prefs-v2');
 }
