@@ -1,5 +1,6 @@
 import type { Intent } from './parser';
 import type { CategoryId } from '../types';
+import { logApiCall } from './apilog';
 
 /**
  * Camada de IA do FinAI — endpoints gratuitos de terceiros (OpenAI-compatible).
@@ -52,7 +53,8 @@ Regras:
 - "delete_last" = apagar último lançamento
 - "help" = pedir ajuda/comandos; "greeting" = só saudação; "unknown" = não entendeu
 - amount: valor monetário principal (nunca use números de prazo como "6 meses" ou "2 anos")
-- description: resumo limpo da transação (ex.: "almoço", "salário", "reserva de emergência"), sem verbos nem valores
+- description: resumo limpo da transação (ex.: "almoço", "salário", "reserva de emergência"), sem verbos nem valores — escreva em PT-BR se o usuário escreveu em PT-BR, ou em inglês se ele escreveu em inglês
+- Se o usuário escrever em inglês, entenda normalmente e preencha os campos em inglês
 - dateOffset: offset temporal mencionado; use "hoje" se não houver
 - Em "goal", extraia target no amount e o nome do objetivo em "name"
 - Se a mensagem for ambígua mas claramente sobre dinheiro, prefira "expense" ou "income"`;
@@ -131,7 +133,13 @@ export function jsonToIntent(j: LLMJson): Intent | null {
   }
 }
 
+function providerName(url: string): string {
+  return url.includes('apiaifree') ? 'apiaifree' : url.includes('flm.stonech.at') ? 'flm' : url;
+}
+
 async function askProvider(url: string, text: string): Promise<string | null> {
+  const name = providerName(url);
+  const start = performance.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -147,10 +155,15 @@ async function askProvider(url: string, text: string): Promise<string | null> {
         ],
       }),
     });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data?.choices?.[0]?.message?.content ?? null;
-  } catch {
+    const data = await res.json().catch(() => null);
+    const raw = res.ok ? (data?.choices?.[0]?.message?.content ?? null) : null;
+    if (!raw) {
+      logApiCall({ provider: name, status: 'fail', latencyMs: Math.round(performance.now() - start) });
+    }
+    return raw;
+  } catch (e) {
+    const status = e instanceof DOMException && e.name === 'AbortError' ? 'timeout' : 'fail';
+    logApiCall({ provider: name, status, latencyMs: Math.round(performance.now() - start) });
     return null;
   } finally {
     clearTimeout(timer);
@@ -163,15 +176,25 @@ async function askProvider(url: string, text: string): Promise<string | null> {
  */
 export async function interpretWithLLM(text: string): Promise<Intent | null> {
   for (const url of PROVIDERS) {
+    const name = providerName(url);
+    const start = performance.now();
     const raw = await askProvider(url, text);
+    const latencyMs = Math.round(performance.now() - start);
     if (!raw) continue;
     const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) continue;
+    if (!match) {
+      logApiCall({ provider: name, status: 'parse_error', latencyMs });
+      continue;
+    }
     try {
       const intent = jsonToIntent(JSON.parse(match[0]) as LLMJson);
-      if (intent) return intent;
+      if (intent) {
+        logApiCall({ provider: name, status: 'ok', latencyMs, kind: intent.kind });
+        return intent;
+      }
+      logApiCall({ provider: name, status: 'parse_error', latencyMs });
     } catch {
-      // tenta o próximo provider
+      logApiCall({ provider: name, status: 'parse_error', latencyMs });
     }
   }
   return null;

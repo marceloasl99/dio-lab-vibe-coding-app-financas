@@ -14,13 +14,13 @@ export type Intent =
   | { kind: 'greeting' }
   | { kind: 'unknown' };
 
-const EXPENSE_VERBS = ['gastei', 'paguei', 'comprei', 'gasto', 'despesa', 'tirei', 'saiu', 'debitou', 'pago'];
-const INCOME_VERBS = ['recebi', 'ganhei', 'entrou', 'receita', 'salario', 'salário', 'deposito', 'depósito', 'rendeu', 'vendi'];
-const SUMMARY_WORDS = ['resumo', 'saldo', 'quanto gastei', 'quanto ganhei', 'relatorio', 'relatório', 'extrato', 'fatura'];
-const TIP_WORDS = ['dica', 'dicas', 'economizar', 'economia', 'como poupar', 'reduzir gastos'];
-const HELP_WORDS = ['ajuda', 'help', 'o que voce faz', 'o que você faz', 'comandos'];
-const DELETE_WORDS = ['apaga', 'apague', 'remove', 'remova', 'deleta', 'exclui', 'cancela ultimo', 'desfaz'];
-const GREETING_WORDS = ['oi', 'ola', 'olá', 'bom dia', 'boa tarde', 'boa noite', 'hey', 'eai', 'e ai'];
+const EXPENSE_VERBS = ['gastei', 'paguei', 'comprei', 'gasto', 'despesa', 'tirei', 'saiu', 'debitou', 'pago', 'spent', 'spend', 'paid', 'pay', 'bought', 'purchase', 'cost'];
+const INCOME_VERBS = ['recebi', 'ganhei', 'entrou', 'receita', 'salario', 'salário', 'deposito', 'depósito', 'rendeu', 'vendi', 'received', 'earn', 'earned', 'salary', 'freelance', 'got paid', 'income'];
+const SUMMARY_WORDS = ['resumo', 'saldo', 'quanto gastei', 'quanto ganhei', 'relatorio', 'relatório', 'extrato', 'fatura', 'summary', 'balance', 'report', 'how much', 'statement'];
+const TIP_WORDS = ['dica', 'dicas', 'economizar', 'economia', 'como poupar', 'reduzir gastos', 'tips', 'saving tips', 'save money', 'how to save'];
+const HELP_WORDS = ['ajuda', 'help', 'o que voce faz', 'o que você faz', 'comandos', 'commands', 'what can you do'];
+const DELETE_WORDS = ['apaga', 'apague', 'remove', 'remova', 'deleta', 'exclui', 'cancela ultimo', 'desfaz', 'delete', 'remove', 'undo'];
+const GREETING_WORDS = ['oi', 'ola', 'olá', 'bom dia', 'boa tarde', 'boa noite', 'hey', 'eai', 'e ai', 'hi', 'hello', 'good morning', 'good afternoon', 'good evening'];
 
 function extractAmounts(text: string): number[] {
   const re = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/g;
@@ -53,10 +53,10 @@ function extractMonths(text: string): number | null {
 }
 
 function extractDateOffset(text: string): number {
-  if (/anteontem/.test(text)) return -2;
-  if (/ontem/.test(text)) return -1;
-  if (/semana passada|semana retrasada/.test(text)) return -7;
-  if (/mes passado|mês passado/.test(text)) return -30;
+  if (/anteontem|day before yesterday/.test(text)) return -2;
+  if (/ontem|yesterday/.test(text)) return -1;
+  if (/semana passada|semana retrasada|last week/.test(text)) return -7;
+  if (/mes passado|mês passado|last month/.test(text)) return -30;
   return 0;
 }
 
@@ -107,10 +107,10 @@ export function parseIntent(raw: string): Intent {
   }
 
   // Meta: "quero juntar 3000 em 6 meses", "reserva de emergência de 5000"
-  if (/(quero|pretendo|vou)\s*(juntar|poupar|economizar|guardar|criar|fazer|montar)/.test(text) || /\bmeta\b|\breserva\b/.test(text)) {
+  if (/(quero|pretendo|vou)\s*(juntar|poupar|economizar|guardar|criar|fazer|montar)/.test(text) || /\bmeta\b|\breserva\b/.test(text) || /(want|wanna|plan) to (save|build)/.test(text) || /\bsaving goal\b/.test(text)) {
     // Quando há valor mensal ("200 por mes"), o alvo é o PRIMEIRO valor citado
     const amounts = extractAmounts(text);
-    const monthlyHint = /por mes|\/mes|mensal|por mes/.test(text);
+    const monthlyHint = /por mes|\/mes|mensal|por mes|per month|a month|monthly/.test(text);
     const amount = amounts.length ? (monthlyHint && amounts.length > 1 ? amounts[0] : amounts[amounts.length - 1]) : null;
     const months = extractMonths(text) ?? (monthlyHint ? 12 : 6);
     if (amount) {

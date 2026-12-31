@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { PrefsApi, Lang } from '../lib/prefs';
+import { t } from '../lib/i18n';
+
+export type TabId = 'assistant' | 'analysis' | 'help' | 'profile';
+
+const TABS: { id: TabId; icon: string; key: string }[] = [
+  { id: 'assistant', icon: '💬', key: 'tabAssistant' },
+  { id: 'analysis', icon: '📊', key: 'tabAnalysis' },
+  { id: 'help', icon: '❓', key: 'tabHelp' },
+  { id: 'profile', icon: '👤', key: 'tabProfile' },
+];
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -10,7 +20,12 @@ function useClock() {
   return now;
 }
 
-export default function TopBar({ prefsApi }: { prefsApi: PrefsApi }) {
+export default function TopBar({ prefsApi, tab, onTab, userChip }: {
+  prefsApi: PrefsApi;
+  tab?: TabId;
+  onTab?: (tab: TabId) => void;
+  userChip?: React.ReactNode;
+}) {
   const { prefs, update, themes } = prefsApi;
   const now = useClock();
   const lang: Lang = prefs.lang;
@@ -28,7 +43,23 @@ export default function TopBar({ prefsApi }: { prefsApi: PrefsApi }) {
         <img src={`${import.meta.env.BASE_URL}finai-logo.svg`} alt="FinAI" />
         <span>FinAI</span>
       </div>
+
+      {onTab && (
+        <nav className="topbar-tabs">
+          {TABS.map((tb) => (
+            <button
+              key={tb.id}
+              className={`topbar-tab ${tab === tb.id ? 'active' : ''}`}
+              onClick={() => onTab(tb.id)}
+            >
+              {tb.icon} {t(lang, tb.key)}
+            </button>
+          ))}
+        </nav>
+      )}
+
       <div className="topbar-right">
+        {userChip}
         <span className="topbar-clock">{dateStr} · {timeStr}</span>
         <select
           className="topbar-select"

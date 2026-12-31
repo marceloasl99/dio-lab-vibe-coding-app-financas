@@ -6,7 +6,7 @@ import { interpretWithLLM } from '../lib/llm';
 import { respond } from '../lib/brain';
 import { categoryById } from '../lib/categories';
 import { formatBRL } from '../lib/stats';
-import { t } from '../lib/i18n';
+import { t, onboardingText } from '../lib/i18n';
 import type { Lang } from '../lib/prefs';
 
 function renderText(text: string) {
@@ -37,9 +37,7 @@ export default function Chat({ finai, prefsApi, userName }: { finai: FinAI; pref
 
   useEffect(() => {
     if (!state.onboardingDone && state.messages.length === 0) {
-      const name = userName.trim();
-      const greeting = `Oi${name ? `, ${name}` : ''}! Eu sou o **FinAI**, seu consultor financeiro pessoal. 💰\n\nPode me contar suas finanças do jeito que fala com um amigo:\n\n- 💸 "gastei 45 no almoço"\n- 💵 "recebi 3000 de salário"\n- 🎯 "quero juntar 3000 em 6 meses"\n- 📊 "como foi minha semana?"\n- 💡 "me dá dicas de economia"\n\nVou registrar, classificar e organizar tudo automaticamente. Vamos começar?`;
-      addMessage('agent', greeting);
+      addMessage('agent', onboardingText(lang, userName));
       completeOnboarding();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -49,7 +47,7 @@ export default function Chat({ finai, prefsApi, userName }: { finai: FinAI; pref
     addMessage('user', text);
     // Tenta o LLM primeiro (se configurado); cai no parser local como fallback
     const intent = (await interpretWithLLM(text)) ?? parseIntent(text);
-    addMessage('agent', respond(intent, finai, userName));
+    addMessage('agent', respond(intent, finai, userName, lang));
   }
 
   function send() {

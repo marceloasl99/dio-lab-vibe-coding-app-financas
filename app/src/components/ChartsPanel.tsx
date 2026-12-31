@@ -4,210 +4,278 @@ import type { Lang } from '../lib/prefs';
 import { t } from '../lib/i18n';
 import { formatBRL } from '../lib/stats';
 import { categoryById } from '../lib/categories';
+import type { CategoryId } from '../types';
 
-const PALETTE = ['#820ad1', '#0ea5e9', '#f59e0b', '#10b981', '#f43f5e', '#8b5cf6', '#14b8a6', '#f97316', '#64748b'];
+/* ---------- helpers ---------- */
 
-interface MonthPoint { key: string; label: string; expense: number; income: number; balance: number }
+const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-function last6Months(lang: Lang): MonthPoint[] {
-  const out: MonthPoint[] = [];
-  const now = new Date();
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString(lang === 'en' ? 'en-US' : 'pt-BR', { month: 'short' }).replace('.', '');
-    out.push({ key, label, expense: 0, income: 0, balance: 0 });
+function monthKeyOf(iso: string): string {
+  return iso.slice(0, 7);
+}
+
+function currentMonthKey(): string {
+  return new Date().toISOString().slice(0, 7);
+}
+
+function monthKeysBetween(start: string, end: string): string[] {
+  const out: string[] = [];
+  let [y, m] = start.split('-').map(Number);
+  const [ey, em] = end.split('-').map(Number);
+  while (y < ey || (y === ey && m <= em)) {
+    out.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
   }
   return out;
 }
 
-function computeMonths(transactions: Transaction[], lang: Lang): MonthPoint[] {
-  const months = last6Months(lang);
-  const map = new Map(months.map((m) => [m.key, m]));
-  for (const tx of transactions) {
-    const m = map.get(tx.date.slice(0, 7));
-    if (!m) continue;
-    if (tx.type === 'expense') m.expense += tx.amount;
-    else m.income += tx.amount;
+function daysBetween(startISO: string, endISO: string): string[] {
+  const out: string[] = [];
+  const d = new Date(startISO + 'T12:00:00');
+  const end = new Date(endISO + 'T12:00:00');
+  while (d <= end) {
+    out.push(d.toISOString().slice(0, 10));
+    d.setDate(d.getDate() + 1);
   }
-  let acc = 0;
-  // saldo acumulado = soma de tudo até cada mês (aproximação: usa só os 6 meses visíveis + assume 0 antes)
-  for (const m of months) {
-    acc += m.income - m.expense;
-    m.balance = acc;
-  }
-  return months;
+  return out;
 }
 
-function CatSlice({ color, pct, active, onHover }: {
-  color: string; pct: number; active: boolean; onHover: (v: boolean) => void;
-}) {
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const offset = -pct * c;
+type PeriodId = 'month' | 'prev' | 'm12' | 'm24' | 'custom';
+
+interface Bucket {
+  key: string;
+  label: string;
+  income: number;
+  expense: number;
+}
+
+function buildBuckets(transactions: Transaction[], period: PeriodId, customFrom: string, customTo: string, lang: Lang): Bucket[] {
+  const months = lang === 'en' ? MONTHS_EN : MONTHS_PT;
+  const now = new Date();
+  const cur = currentMonthKey();
+  const [cy, cm] = cur.split('-').map(Number);
+
+  const monthLabel = (key: string) => {
+    const [y, m] = key.split('-').map(Number);
+    return `${months[m - 1]}/${String(y).slice(2)}`;
+  };
+  const dayLabel = (iso: string) => iso.split('-').reverse().join('/');
+
+  let keys: string[] = [];
+
+  if (period === 'month' || period === 'prev') {
+    const offset = period === 'month' ? 0 : 1;
+    const d = new Date(cy, cm - 1 - offset, 1);
+    const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const first = `${mk}-01`;
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const last = `${mk}-${String(lastDay).padStart(2, '0')}`;
+    // só até hoje se for o mês atual
+    const today = now.toISOString().slice(0, 10);
+    keys = daysBetween(first, period === 'month' ? today : last);
+    return keys.map((k) => ({
+      key: k,
+      label: dayLabel(k),
+      income: transactions.filter((t) => t.type === 'income' && t.date === k).reduce((a, t) => a + t.amount, 0),
+      expense: transactions.filter((t) => t.type === 'expense' && t.date === k).reduce((a, t) => a + t.amount, 0),
+    }));
+  }
+
+  if (period === 'm12' || period === 'm24') {
+    const n = period === 'm12' ? 12 : 24;
+    const startD = new Date(cy, cm - 1 - (n - 1), 1);
+    keys = monthKeysBetween(
+      `${startD.getFullYear()}-${String(startD.getMonth() + 1).padStart(2, '0')}`,
+      cur,
+    );
+  } else {
+    // custom
+    if (!customFrom || !customTo || customFrom > customTo) return [];
+    const spanDays = Math.round((new Date(customTo).getTime() - new Date(customFrom).getTime()) / 86400000);
+    if (spanDays <= 62) {
+      keys = daysBetween(customFrom, customTo);
+      return keys.map((k) => ({
+        key: k,
+        label: dayLabel(k),
+        income: transactions.filter((t) => t.type === 'income' && t.date === k).reduce((a, t) => a + t.amount, 0),
+        expense: transactions.filter((t) => t.type === 'expense' && t.date === k).reduce((a, t) => a + t.amount, 0),
+      }));
+    }
+    keys = monthKeysBetween(customFrom.slice(0, 7), customTo.slice(0, 7));
+  }
+
+  return keys.map((k) => ({
+    key: k,
+    label: monthLabel(k),
+    income: transactions.filter((t) => t.type === 'income' && monthKeyOf(t.date) === k).reduce((a, t) => a + t.amount, 0),
+    expense: transactions.filter((t) => t.type === 'expense' && monthKeyOf(t.date) === k).reduce((a, t) => a + t.amount, 0),
+  }));
+}
+
+/* ---------- gráfico divergente entradas × saídas por categoria ---------- */
+
+function DivergingChart({ transactions, lang }: { transactions: Transaction[]; lang: Lang }) {
+  const rows = useMemo(() => {
+    const map = new Map<string, { income: number; expense: number }>();
+    for (const tx of transactions) {
+      const cur = map.get(tx.category) ?? { income: 0, expense: 0 };
+      if (tx.type === 'income') cur.income += tx.amount;
+      else cur.expense += tx.amount;
+      map.set(tx.category, cur);
+    }
+    return [...map.entries()]
+      .map(([id, v]) => ({ id: id as CategoryId, ...v, cat: categoryById(id as CategoryId) }))
+      .filter((r) => r.income > 0 || r.expense > 0)
+      .sort((a, b) => (b.income + b.expense) - (a.income + a.expense))
+      .slice(0, 10);
+  }, [transactions]);
+
+  if (rows.length === 0) return <p className="chart-empty">{t(lang, 'semDados')}</p>;
+
+  const max = Math.max(...rows.map((r) => Math.max(r.income, r.expense)), 1);
+  const pct = (v: number) => (v / max) * 50; // metade da largura = 50%
+
   return (
-    <g
-      className={`donut-seg ${active ? '' : 'dim'}`}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-    >
-      <circle
-        cx="70" cy="70" r={r} fill="none"
-        stroke={color} strokeWidth={active ? 22 : 18}
-        strokeDasharray={`${Math.max(pct * c - 3, 0.5)} ${c}`}
-        strokeDashoffset={offset}
-        transform="rotate(-90 70 70)"
-        style={{ transition: 'stroke-dasharray 0.3s, stroke-width 0.15s' }}
-      />
-    </g>
+    <div className="diverging">
+      <div className="diverging-axis">
+        <span className="diverging-tag out">{t(lang, 'saidas')}</span>
+        <span className="diverging-center" />
+        <span className="diverging-tag in">{t(lang, 'entradas')}</span>
+      </div>
+      {rows.map((r) => (
+        <div key={r.id} className="diverging-row">
+          <div className="diverging-bar out" style={{ width: `${pct(r.expense)}%` }} title={`${r.cat.label}: −${formatBRL(r.expense)}`}>
+            <span className="diverging-val">{r.expense > 0 ? formatBRL(r.expense) : ''}</span>
+          </div>
+          <div className="diverging-name">
+            <span>{r.cat.icon} {r.cat.label}</span>
+          </div>
+          <div className="diverging-bar in" style={{ width: `${pct(r.income)}%` }} title={`${r.cat.label}: +${formatBRL(r.income)}`}>
+            <span className="diverging-val">{r.income > 0 ? formatBRL(r.income) : ''}</span>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
-export default function ChartsPanel({ transactions, lang }: { transactions: Transaction[]; lang: Lang }) {
-  const [dim3d, setDim3d] = useState(false);
-  const [hoverBar, setHoverBar] = useState<number | null>(null);
-  const [hoverSeg, setHoverSeg] = useState<number | null>(null);
+/* ---------- gráfico de linhas ---------- */
 
-  const months = useMemo(() => computeMonths(transactions, lang), [transactions, lang]);
-  const maxExpense = Math.max(...months.map((m) => m.expense), 1);
+function LineChart({ buckets, lang }: { buckets: Bucket[]; lang: Lang }) {
+  const W = 720;
+  const H = 220;
+  const padL = 56;
+  const padR = 12;
+  const padT = 14;
+  const padB = 30;
+  const iw = W - padL - padR;
+  const ih = H - padT - padB;
 
-  // categorias do mês atual
-  const now = new Date();
-  const curKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const catTotals = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const tx of transactions) {
-      if (tx.type !== 'expense' || tx.date.slice(0, 7) !== curKey) continue;
-      map.set(tx.category, (map.get(tx.category) ?? 0) + tx.amount);
-    }
-    return [...map.entries()]
-      .map(([id, total]) => ({ id, total, cat: categoryById(id as Transaction['category']) }))
-      .sort((a, b) => b.total - a.total);
-  }, [transactions, curKey]);
+  const max = Math.max(...buckets.map((b) => Math.max(b.income, b.expense)), 1);
+  const niceMax = Math.ceil(max / 100) * 100 || 100;
 
-  const catSum = catTotals.reduce((a, c) => a + c.total, 0) || 1;
+  const x = (i: number) => padL + (buckets.length <= 1 ? iw / 2 : (i / (buckets.length - 1)) * iw);
+  const y = (v: number) => padT + ih - (v / niceMax) * ih;
 
-  // saldo acumulado (linha)
-  const balMin = Math.min(...months.map((m) => m.balance), 0);
-  const balMax = Math.max(...months.map((m) => m.balance), 1);
-  const balRange = balMax - balMin || 1;
-  const linePoints = months.map((m, i) => {
-    const x = (i / (months.length - 1)) * 100;
-    const y = 140 - ((m.balance - balMin) / balRange) * 120 - 10;
-    return `${x},${y}`;
-  }).join(' ');
+  const line = (key: 'income' | 'expense') =>
+    buckets.map((b, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(b[key]).toFixed(1)}`).join(' ');
 
-  const hasData = transactions.length > 0;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => niceMax * f);
+
+  if (buckets.length === 0 || buckets.every((b) => b.income === 0 && b.expense === 0)) {
+    return <p className="chart-empty">{t(lang, 'semDados')}</p>;
+  }
 
   return (
-    <section className="charts-panel">
+    <svg className="line-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      {ticks.map((v, i) => (
+        <g key={i}>
+          <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} className="grid-line" />
+          <text x={padL - 6} y={y(v) + 3} className="axis-label" textAnchor="end">
+            {v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : Math.round(v)}
+          </text>
+        </g>
+      ))}
+      {buckets.map((b, i) =>
+        i % Math.ceil(buckets.length / 12) === 0 ? (
+          <text key={b.key} x={x(i)} y={H - 8} className="axis-label" textAnchor="middle">
+            {b.label}
+          </text>
+        ) : null,
+      )}
+      <path d={line('expense')} className="line-path expense" fill="none" />
+      <path d={line('income')} className="line-path income" fill="none" />
+      {buckets.map((b, i) => (
+        <g key={b.key}>
+          {b.income > 0 && <circle cx={x(i)} cy={y(b.income)} r="3" className="dot income" />}
+          {b.expense > 0 && <circle cx={x(i)} cy={y(b.expense)} r="3" className="dot expense" />}
+          <title>{`${b.label} — ${t(lang, 'entradas')}: ${formatBRL(b.income)} · ${t(lang, 'saidas')}: ${formatBRL(b.expense)}`}</title>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/* ---------- painel ---------- */
+
+const PERIODS: { id: PeriodId; key: string }[] = [
+  { id: 'month', key: 'periodoMesAtual' },
+  { id: 'prev', key: 'periodoMesAnterior' },
+  { id: 'm12', key: 'periodo12m' },
+  { id: 'm24', key: 'periodo24m' },
+  { id: 'custom', key: 'periodoCustom' },
+];
+
+export default function ChartsPanel({ transactions, lang }: { transactions: Transaction[]; lang: Lang }) {
+  const [period, setPeriod] = useState<PeriodId>('month');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const buckets = useMemo(
+    () => buildBuckets(transactions, period, from, to, lang),
+    [transactions, period, from, to, lang],
+  );
+
+  return (
+    <section className="charts-new">
       <div className="charts-head">
-        <h2>📊 {t(lang, 'graficos')}</h2>
-        <div className="dim-toggle">
-          <button className={!dim3d ? 'active' : ''} onClick={() => setDim3d(false)}>{t(lang, 'modo2d')}</button>
-          <button className={dim3d ? 'active' : ''} onClick={() => setDim3d(true)}>{t(lang, 'modo3d')}</button>
+        <h2>{t(lang, 'graficos')}</h2>
+        <div className="period-controls">
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              className={`dim-toggle-btn ${period === p.id ? 'active' : ''}`}
+              onClick={() => setPeriod(p.id)}
+            >
+              {t(lang, p.key)}
+            </button>
+          ))}
+          {period === 'custom' && (
+            <span className="custom-range">
+              <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t(lang, 'de')} />
+              <span>→</span>
+              <input type="month" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t(lang, 'ate')} />
+            </span>
+          )}
         </div>
       </div>
 
-      {!hasData ? (
-        <p className="chart-empty">{t(lang, 'semDados')}</p>
-      ) : (
-        <div className="charts-grid">
-          {/* Gastos por mês — barras 2D/3D */}
-          <div className="chart-card">
-            <h3>💸 {t(lang, 'gastosPorMes')}</h3>
-            {!dim3d ? (
-              <div style={{ display: 'flex', gap: 6, height: 150, alignItems: 'flex-end' }}>
-                {months.map((m, i) => (
-                  <div key={m.key} className="bar-col" onMouseEnter={() => setHoverBar(i)} onMouseLeave={() => setHoverBar(null)}>
-                    <span className="bar-value">{hoverBar === i ? formatBRL(m.expense) : ''}</span>
-                    <div className="bar-2d" style={{ height: `${(m.expense / maxExpense) * 120}px` }} />
-                    <span className="bar-label">{m.label}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="bars-3d-wrap">
-                {months.map((m, i) => (
-                  <div key={m.key} className="bar-3d-col" onMouseEnter={() => setHoverBar(i)} onMouseLeave={() => setHoverBar(null)}>
-                    <span className="bar-3d-label">{hoverBar === i ? formatBRL(m.expense) : ''}</span>
-                    <div className="bar-3d" style={{ height: `${Math.max((m.expense / maxExpense) * 110, 3)}px` }}>
-                      <div className="face-front" />
-                      <div className="face-top" />
-                      <div className="face-side" />
-                    </div>
-                    <span className="bar-3d-label">{m.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Categorias — donut */}
-          <div className="chart-card">
-            <h3>🏷️ {t(lang, 'porCategoria')}</h3>
-            {catTotals.length === 0 ? (
-              <p className="chart-empty">{t(lang, 'semDados')}</p>
-            ) : (
-              <div className="donut-wrap">
-                <svg viewBox="0 0 140 140" width="140" height="140" className="chart-svg" style={{ height: 140 }}>
-                  {(() => {
-                    return catTotals.map((c, i) => {
-                      const pct = c.total / catSum;
-                      const seg = (
-                        <CatSlice
-                          key={c.id}
-                          color={PALETTE[i % PALETTE.length]}
-                          pct={pct}
-                          active={hoverSeg === null || hoverSeg === i}
-                          onHover={(v) => setHoverSeg(v ? i : null)}
-                        />
-                      );
-                      return seg;
-                    });
-                  })()}
-                  <text x="70" y="66" textAnchor="middle" className="donut-total">
-                    {formatBRL(catSum === 1 ? 0 : catTotals.reduce((a, c) => a + c.total, 0))}
-                  </text>
-                  <text x="70" y="84" textAnchor="middle" className="donut-center">{t(lang, 'total')}</text>
-                </svg>
-                <div className="donut-legend">
-                  {catTotals.slice(0, 5).map((c, i) => (
-                    <div className="lg-row" key={c.id}>
-                      <span className="dot" style={{ background: PALETTE[i % PALETTE.length] }} />
-                      <span className="lg-name">{c.cat.icon} {c.cat.label}</span>
-                      <span className="lg-val">{Math.round((c.total / catSum) * 100)}%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Saldo acumulado — linha */}
-          <div className="chart-card">
-            <h3>📈 {t(lang, 'saldoAcumulado')}</h3>
-            <svg viewBox="0 0 100 150" preserveAspectRatio="none" className="line-svg">
-              <defs>
-                <linearGradient id="balGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="var(--accent)" stopOpacity="0.35" />
-                  <stop offset="1" stopColor="var(--accent)" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
-              <polygon points={`0,150 ${linePoints} 100,150`} fill="url(#balGrad)" />
-              <polyline points={linePoints} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-              {months.map((m, i) => {
-                const x = (i / (months.length - 1)) * 100;
-                const y = 140 - ((m.balance - balMin) / balRange) * 120 - 10;
-                return <circle key={m.key} cx={x} cy={y} r="2.5" fill="var(--accent)" />;
-              })}
-            </svg>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-dim)' }}>
-              {months.map((m) => <span key={m.key}>{m.label}</span>)}
-            </div>
+      <div className="charts-grid-new">
+        <div className="chart-card wide">
+          <h3>{t(lang, 'entradasSaidas')} <small>· BRL</small></h3>
+          <DivergingChart transactions={transactions} lang={lang} />
+        </div>
+        <div className="chart-card wide">
+          <h3>{t(lang, 'fluxoPeriodo')}</h3>
+          <LineChart buckets={buckets} lang={lang} />
+          <div className="line-legend">
+            <span><i className="dot income" /> {t(lang, 'entradas')}</span>
+            <span><i className="dot expense" /> {t(lang, 'saidas')}</span>
           </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }
