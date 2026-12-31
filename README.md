@@ -306,6 +306,12 @@ O repositório publica automaticamente a cada push na `main` via GitHub Actions
 
 O `base` do Vite já está configurado para o nome do repositório em `app/vite.config.ts`.
 
+> **Nota:** enquanto o Source estiver em *"Deploy from a branch"*, este repositório mantém uma
+> cópia do build na raiz (`index.html` + `assets/`) para que o Pages sirva o app mesmo sem o
+> workflow. Após migrar o Source para **GitHub Actions**, esses arquivos podem ser removidos —
+> e devem ser regenerados com `npm run build && cp -r app/dist/* .` sempre que o modo branch
+> continuar ativo e o app mudar.
+
 ---
 
 ## 🧠 Reflexão sobre o processo de Vibe Coding
