@@ -45,6 +45,23 @@ principalmente:
    conversa ("como foi minha semana?") e gráficos simples de gastos por categoria, sempre
    acompanhados de uma leitura em linguagem natural.
 
+## Diretrizes de Experiência (UX) e Design
+
+O app deve seguir uma filosofia de **design universal e humanizado**, inspirada em bancos digitais
+modernos como **Nubank**:
+
+- **Simplicidade extrema**: uma ação principal por tela, zero formulários, zero menus complexos;
+- **Linguagem humana e próxima**: o agente fala como uma pessoa — sem jargão financeiro, sem
+  termos em inglês desnecessários, sempre explicando quando precisar;
+- **Visual clean e acolhedor**: bastante espaço em branco, hierarquia visual clara, cores suaves
+  com um acento marcante (referência: roxo Nubank `#820AD1`), cantos arredondados e ilustração
+  amigável;
+- **Feedback imediato e positivo**: cada interação gera confirmação clara e incentivadora
+  ("Anotado!", "Meta criada!") — nunca telas de erro ou mensagens frias;
+- **Acessibilidade**: contraste adequado, textos legíveis, funciona bem em celular e desktop;
+- **Confiança sem burocracia**: transmitir seriedade financeira com leveza — como o Nubank fez
+  com o roxo.
+
 ## Requisitos Não Funcionais / Diretrizes
 
 - **Tom de voz**: educativo, leve, acolhedor e sem julgamento — nunca constranger o usuário por

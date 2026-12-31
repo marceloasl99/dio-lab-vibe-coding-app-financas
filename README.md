@@ -80,7 +80,21 @@ classifica e organiza tudo automaticamente.
 
 ## 📝 Prompt final (PRD) usado com a IA
 
-O PRD completo está em [`PRD.md`](PRD.md). Versão enviada ao Lovable/Copilot:
+### O que é um PRD e por que ele é a peça central do Vibe Coding
+
+**PRD (Product Requirements Document)** é o documento que descreve **o que** um produto deve
+fazer e **para quem** — problema, público-alvo, funcionalidades e critérios de sucesso — sem
+prescrever necessariamente **como** construir. Em times de produto, ele é o briefing que alinha
+stakeholders, designers e engenheiros antes de qualquer linha de código.
+
+No **Vibe Coding**, o PRD ganha um papel ainda mais decisivo: ele vira **o prompt-mestre que guia
+a IA**. Em vez de pedir "crie um app de finanças" (resposta genérica garantida), um bom PRD dá à
+IA contexto suficiente para gerar um plano de MVP útil na primeira tentativa — e serve depois
+como régua para avaliar criticamente cada resposta. Escrever o PRD *é* a habilidade central do
+desafio: é assim que você transforma uma ideia vaga em instruções claras, intencionais e
+verificáveis.
+
+O PRD deste projeto está completo em [`PRD.md`](PRD.md). Versão enviada à IA:
 
 ```text
 # Contexto
@@ -104,11 +118,26 @@ principalmente iniciantes em finanças pessoais, jovens adultos e profissionais 
 4. Receber dicas de economia do "Agente Financeiro" com tom educativo e sem julgamento.
 5. Visualizar relatórios simples e personalizados por conversa.
 
+# Diretrizes de Experiência (UX) e Design
+O app deve seguir uma filosofia de design universal e humanizado, inspirada em bancos digitais
+modernos como Nubank:
+- Simplicidade extrema: uma ação principal por tela, zero formulários;
+- Linguagem humana e próxima, sem jargão financeiro;
+- Visual clean e acolhedor: espaço em branco, hierarquia clara, acento marcante
+  (referência: roxo Nubank #820AD1), cantos arredondados;
+- Feedback imediato e positivo em cada interação;
+- Acessibilidade e responsividade.
+
 # Entregável da IA
 Gerar um plano de MVP com: fluxo conceitual das telas (onboarding, chat, resumo, metas, dicas),
 as 5 funcionalidades prioritárias, recursos necessários e um esboço de validação inicial com
 métricas. Usar tom educativo e linguagem acessível, em português.
 ```
+
+> 💡 **Por que incluí diretrizes de UX no PRD?** No Vibe Coding, "como deve parecer e soar" é tão
+> importante quanto "o que deve fazer". Pedir explicitamente um design universal inspirado em
+> bancos como o Nubank fez a IA entregar um conceito com personalidade — em vez de um app
+> genérico de planilha disfarçada de chat.
 
 ---
 

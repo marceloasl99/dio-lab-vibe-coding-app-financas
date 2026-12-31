@@ -9,12 +9,12 @@ export interface Prefs {
 export const DEFAULT_PREFS: Prefs = {
   userName: '',
   appName: 'FinAI',
-  accent: '#34d399',
+  accent: '#820ad1',
 };
 
 const STORAGE_KEY = 'finai-prefs-v1';
 
-const PRESET_ACCENTS = ['#34d399', '#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#f87171', '#22d3ee'];
+const PRESET_ACCENTS = ['#820ad1', '#34d399', '#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#f87171', '#22d3ee'];
 
 export function loadPrefs(): Prefs {
   try {
