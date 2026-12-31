@@ -2,8 +2,8 @@ import type { CategoryId } from '../types';
 import { guessCategory, findCategoryMention, normalize } from './categories';
 
 export type Intent =
-  | { kind: 'expense'; amount: number; description: string; dateOffset: number }
-  | { kind: 'income'; amount: number; description: string; dateOffset: number }
+  | { kind: 'expense'; amount: number; description: string; dateOffset: number; category?: CategoryId }
+  | { kind: 'income'; amount: number; description: string; dateOffset: number; category?: CategoryId }
   | { kind: 'goal'; target: number; months: number; name: string }
   | { kind: 'goal_progress' }
   | { kind: 'summary'; period: 'week' | 'month' | 'all' }
@@ -22,23 +22,26 @@ const HELP_WORDS = ['ajuda', 'help', 'o que voce faz', 'o que você faz', 'coman
 const DELETE_WORDS = ['apaga', 'apague', 'remove', 'remova', 'deleta', 'exclui', 'cancela ultimo', 'desfaz'];
 const GREETING_WORDS = ['oi', 'ola', 'olá', 'bom dia', 'boa tarde', 'boa noite', 'hey', 'eai', 'e ai'];
 
-function extractAmount(text: string): number | null {
-  // Aceita "45", "45,90", "1.500" (milhar), "R$ 45,90"
+function extractAmounts(text: string): number[] {
   const re = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/g;
+  const out: number[] = [];
   let m: RegExpExecArray | null;
-  let amount: number | null = null;
   while ((m = re.exec(text)) !== null) {
     const intPart = m[1].replace(/\./g, '');
     const decPart = m[2] ?? '';
     const value = parseFloat(intPart + (decPart ? '.' + decPart.padEnd(2, '0').slice(0, 2) : ''));
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 20);
     const before = text.slice(Math.max(0, m.index - 15), m.index);
-    // ignora números que são durações temporais ("6 meses", "2 anos", "semana passada")
     if (/^\s*(mes|meses|ano|anos|semana|semanas|dia|dias)\b/.test(after)) continue;
     if (/\b(em|ha|há|faz|durante|ultimos|últimos|ultimas|últimas)\s*$/.test(before) && /mes|ano|semana|dia/.test(after.slice(0, 12))) continue;
-    amount = value;
+    if (value > 0) out.push(value);
   }
-  return amount && amount > 0 ? amount : null;
+  return out;
+}
+
+function extractAmount(text: string): number | null {
+  const all = extractAmounts(text);
+  return all.length ? all[all.length - 1] : null;
 }
 
 function extractMonths(text: string): number | null {
@@ -60,7 +63,7 @@ function extractDateOffset(text: string): number {
 function cleanDescription(text: string, amountStr: string | null): string {
   let d = text;
   // remove verbos de ação e valores
-  d = d.replace(/\b(gastei|paguei|comprei|gasto|despesa|tirei|saiu|debitou|recebi|ganhei|entrou|receita|salario|salário|deposito|depósito|quero|juntar|poupar|economizar|para|em|de|do|da|no|na|um|uma|o|a|r\$)\b/g, ' ');
+  d = d.replace(/\b(gastei|paguei|comprei|gasto|despesa|tirei|saiu|debitou|recebi|ganhei|entrou|receita|salario|salário|deposito|depósito|quero|juntar|poupar|economizar|guardar|foi|era|e|eh|este|esta|estes|estas|mes|mês|reais|real|brl|por|pra|minha|meu|me|uns|umas|uns|foi|valor|de|do|da|no|na|um|uma|o|a|r\$)\b/g, ' ');
   if (amountStr) d = d.replace(amountStr, ' ');
   d = d.replace(/\s+/g, ' ').trim();
   return d.slice(0, 60) || 'Transação';
@@ -103,13 +106,20 @@ export function parseIntent(raw: string): Intent {
     return { kind: 'summary', period };
   }
 
-  // Meta: "quero juntar 3000 em 6 meses", "meta de 5000 para viagem"
-  if (/(quero|pretendo|vou)\s*(juntar|poupar|economizar|guardar)/.test(text) || /\bmeta\b/.test(text)) {
-    const amount = extractAmount(text);
-    const months = extractMonths(text) ?? 6;
+  // Meta: "quero juntar 3000 em 6 meses", "reserva de emergência de 5000"
+  if (/(quero|pretendo|vou)\s*(juntar|poupar|economizar|guardar|criar|fazer|montar)/.test(text) || /\bmeta\b|\breserva\b/.test(text)) {
+    // Quando há valor mensal ("200 por mes"), o alvo é o PRIMEIRO valor citado
+    const amounts = extractAmounts(text);
+    const monthlyHint = /por mes|\/mes|mensal|por mes/.test(text);
+    const amount = amounts.length ? (monthlyHint && amounts.length > 1 ? amounts[0] : amounts[amounts.length - 1]) : null;
+    const months = extractMonths(text) ?? (monthlyHint ? 12 : 6);
     if (amount) {
-      const nameMatch = text.match(/(?:para|de)\s+([a-zà-ú ]{3,30})$/);
-      const name = nameMatch ? nameMatch[1].trim() : 'Objetivo financeiro';
+      let name = 'Objetivo financeiro';
+      if (/reserva/.test(text)) name = 'Reserva de emergência';
+      else {
+        const nameMatch = text.match(/(?:para|de)\s+([a-zà-ú ]{3,30})$/);
+        if (nameMatch) name = nameMatch[1].trim();
+      }
       return { kind: 'goal', target: amount, months, name };
     }
   }
@@ -123,10 +133,11 @@ export function parseIntent(raw: string): Intent {
   if (INCOME_VERBS.some((v) => text.includes(v)) && !EXPENSE_VERBS.some((v) => text.includes(v))) {
     const amount = extractAmount(text);
     if (amount) {
+      const desc = cleanDescription(text, String(amount).replace('.', ','));
       return {
         kind: 'income',
         amount,
-        description: cleanDescription(text, String(amount).replace('.', ',')),
+        description: desc === 'Transação' ? 'Receita' : desc,
         dateOffset: extractDateOffset(text),
       };
     }

@@ -187,6 +187,18 @@ flowchart LR
 | `delete_last` | "apaga o último gasto" | Remove o último registro |
 | `help` / `unknown` | "ajuda", texto não reconhecido | Tutorial de comandos ou pedido de reformulação |
 
+**Camada de IA real (opcional, recomendada):** quando `VITE_GEMINI_API_KEY` está configurada, o
+app consulta o **Gemini API (free tier do Google AI Studio)** antes do parser local. O LLM
+retorna **apenas a intenção estruturada em JSON** — as respostas continuam sendo geradas
+localmente, o que mantém consistência de tom, custo zero de tokens de saída e zero alucinação
+nas respostas. Sem chave, sem rede ou em caso de timeout (6s), o parser determinístico assume —
+o app nunca fica sem resposta.
+
+> 🔐 **Segurança da chave:** o Gemini permite restringir a API key por *HTTP referrer*. Cadastre
+> a chave limitada a `marceloasl99.github.io` e guarde-a como *Secret* do repositório
+> (`VITE_GEMINI_API_KEY`) — nunca commite a chave no código. O LLM recebe **somente o texto da
+> mensagem atual** (não o histórico financeiro completo).
+
 **Detalhes de implementação:**
 
 - **Normalização PT-BR**: remoção de acentos e minúsculas antes do matching (`normalize()`);
@@ -283,6 +295,10 @@ conversa — que é exatamente o que o PRD pedia para validar.
 ```bash
 cd app
 npm install
+
+# Opcional — habilita o LLM (Gemini free tier)
+cp .env.example .env   # e cole sua VITE_GEMINI_API_KEY
+
 npm run dev
 ```
 

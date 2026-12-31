@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FinAI } from '../lib/store';
 import type { PrefsApi } from '../lib/prefs';
 import { parseIntent } from '../lib/parser';
+import { interpretWithLLM } from '../lib/llm';
 import { respond } from '../lib/brain';
 import { categoryById } from '../lib/categories';
 import { formatBRL } from '../lib/stats';
@@ -43,10 +44,11 @@ export default function Chat({ finai, prefsApi }: { finai: FinAI; prefsApi: Pref
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleText(text: string) {
+  async function handleText(text: string) {
     addMessage('user', text);
-    const intent = parseIntent(text);
-    setTimeout(() => addMessage('agent', respond(intent, finai, prefs.userName)), 350);
+    // Tenta o LLM primeiro (se configurado); cai no parser local como fallback
+    const intent = (await interpretWithLLM(text)) ?? parseIntent(text);
+    addMessage('agent', respond(intent, finai, prefs.userName));
   }
 
   function send() {

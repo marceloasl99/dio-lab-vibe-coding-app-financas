@@ -42,7 +42,7 @@ Pode usar valores como "45,90" ou "1.500". E datas como "ontem" ou "semana passa
       if (state.transactions.length > 0 && state.transactions[0].amount === intent.amount && state.transactions[0].date === dateWithOffset(intent.dateOffset) && state.transactions[0].description === intent.description) {
         // proteção simples contra duplo envio
       }
-      const category = guessCategory(`${intent.description}`);
+      const category = intent.category ?? guessCategory(intent.description);
       const cat = categoryById(category);
       const tx = addTransaction({
         type: 'expense',
@@ -59,7 +59,7 @@ Pode usar valores como "45,90" ou "1.500". E datas como "ontem" ou "semana passa
       addTransaction({
         type: 'income',
         amount: intent.amount,
-        category: 'outros',
+        category: intent.category ?? guessCategory(intent.description),
         description: intent.description,
         date: dateWithOffset(intent.dateOffset),
       });
