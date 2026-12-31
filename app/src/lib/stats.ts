@@ -64,6 +64,24 @@ export function statsFor(transactions: Transaction[], period: 'week' | 'month' |
   return { income, expense, balance: income - expense, count: filtered.length, byCategory };
 }
 
+export function statsForRange(transactions: Transaction[], startISO: string, endISO: string): PeriodStats {
+  const filtered = transactions.filter((t) => t.date >= startISO && t.date <= endISO);
+  const income = filtered.filter((t) => t.type === 'income').reduce((a, t) => a + t.amount, 0);
+  const expense = filtered.filter((t) => t.type === 'expense').reduce((a, t) => a + t.amount, 0);
+  const catMap = new Map<string, number>();
+  for (const t of filtered) {
+    if (t.type !== 'expense') continue;
+    catMap.set(t.category, (catMap.get(t.category) ?? 0) + t.amount);
+  }
+  const byCategory = [...catMap.entries()]
+    .map(([category, total]) => {
+      const c = categoryById(category as Transaction['category']);
+      return { category, total, icon: c.icon, label: c.label };
+    })
+    .sort((a, b) => b.total - a.total);
+  return { income, expense, balance: income - expense, count: filtered.length, byCategory };
+}
+
 export function totalBalance(transactions: Transaction[]): number {
   return transactions.reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0);
 }

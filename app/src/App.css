@@ -492,7 +492,7 @@ body {
 .diverging { display: flex; flex-direction: column; gap: 6px; }
 .diverging-axis {
   display: grid;
-  grid-template-columns: 1fr 140px 1fr;
+  grid-template-columns: 1fr 220px 1fr;
   align-items: center;
   margin-bottom: 4px;
 }
@@ -502,7 +502,7 @@ body {
 .diverging-center { justify-self: center; width: 2px; height: 14px; background: var(--border); }
 .diverging-row {
   display: grid;
-  grid-template-columns: 1fr 140px 1fr;
+  grid-template-columns: 1fr 220px 1fr;
   align-items: center;
   gap: 8px;
 }
@@ -534,30 +534,45 @@ body {
 }
 .diverging-val { font-size: 11px; color: var(--text-dim); padding: 0 6px; white-space: nowrap; }
 
-/* Detalhe da categoria (hover) */
-.det-hint { font-size: 12px; color: var(--text-dim); text-align: center; padding: 10px 0 2px; }
-.cat-detail {
-  margin-top: 12px;
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
+/* Seletor de período no topo */
+.period-top { margin-bottom: 4px; }
+.period-range-label { font-size: 12px; color: var(--text-dim); margin-left: 8px; }
+
+/* Linha de baixo: fluxo mensal + pizza */
+.charts-grid-new { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.charts-new { position: relative; }
+
+/* Tooltip flutuante dos gráficos */
+.chart-tip {
+  position: absolute;
+  z-index: 30;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  max-width: 320px;
+  pointer-events: none;
 }
-.cat-detail-head {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 13px; margin-bottom: 8px;
-}
-.cat-detail-head span { color: var(--text-dim); font-size: 11px; }
-.cat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.cat-table th {
-  text-align: left; color: var(--text-dim); font-weight: 600;
-  font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px;
-  padding: 4px 8px; border-bottom: 1px solid var(--border);
-}
-.cat-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); }
-.cat-table tr:last-child td { border-bottom: none; }
-.cat-table td:nth-child(2) { color: var(--text-dim); }
-.cat-table .val-in { color: #16a34a; font-weight: 600; text-align: right; }
-.cat-table .val-out { color: var(--danger); font-weight: 600; text-align: right; }
-.cat-table td:last-child { text-align: right; white-space: nowrap; }
+.chart-tip-title { font-weight: 700; font-size: 12px; margin-bottom: 4px; }
+.chart-tip-line.in { color: #16a34a; }
+.chart-tip-line.out { color: var(--danger); }
+.chart-tip-line.dim { color: var(--text-dim); }
+
+/* Pizza */
+.pie-wrap { display: flex; align-items: center; gap: 16px; }
+.pie-svg { width: 170px; height: 170px; flex-shrink: 0; }
+.pie-slice { cursor: pointer; transition: opacity 0.15s, stroke-width 0.15s; stroke: var(--bg-panel); stroke-width: 2; }
+.pie-slice:hover { opacity: 0.85; stroke-width: 3; }
+.pie-total { font-size: 15px; font-weight: 700; fill: var(--text); }
+.pie-sub { font-size: 9px; fill: var(--text-dim); text-transform: uppercase; }
+.pie-legend { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pie-lg-row { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.pie-lg-row i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.pie-lg-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pie-lg-val { color: var(--text-dim); font-size: 11px; }
 
 /* Gráfico de linhas */
 .line-svg { width: 100%; height: 240px; display: block; }
@@ -653,6 +668,14 @@ body {
   flex-wrap: wrap;
 }
 .footer-sep { opacity: 0.5; }
+.footer-version {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+}
 
 /* ===== Responsivo ===== */
 @media (max-width: 1100px) {
@@ -671,5 +694,6 @@ body {
 @media (max-width: 640px) {
   .stats-grid.kpi-row { grid-template-columns: 1fr; }
   .topbar { flex-wrap: wrap; }
-  .diverging-axis, .diverging-row { grid-template-columns: 1fr 90px 1fr; }
+  .diverging-axis, .diverging-row { grid-template-columns: 1fr 120px 1fr; }
+  .pie-wrap { flex-direction: column; }
 }
