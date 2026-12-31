@@ -3,7 +3,7 @@ import type { PrefsApi } from '../lib/prefs';
 import type { UserProfile } from '../lib/users';
 import { statsFor, totalBalance, goalProgress, formatBRL, generateTips } from '../lib/stats';
 import { TransactionList } from './Chat';
-import Settings from './Settings';
+import { t } from '../lib/i18n';
 
 function StatCard({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
@@ -14,15 +14,14 @@ function StatCard({ label, value, accent }: { label: string; value: string; acce
   );
 }
 
-export default function Sidebar({ finai, prefsApi, user, displayName, onExit }: {
+export default function Sidebar({ finai, prefsApi, user, onExit }: {
   finai: FinAI;
   prefsApi: PrefsApi;
   user: UserProfile;
-  displayName: string;
   onExit: () => void;
 }) {
   const { state } = finai;
-  const appName = prefsApi.prefs.appName.trim() || 'FinAI';
+  const lang = prefsApi.prefs.lang;
   const monthStats = statsFor(state.transactions, 'month');
   const balance = totalBalance(state.transactions);
   const maxCat = monthStats.byCategory[0]?.total ?? 1;
@@ -33,25 +32,25 @@ export default function Sidebar({ finai, prefsApi, user, displayName, onExit }: 
       <div className="brand">
         <span className="brand-logo">💰</span>
         <div>
-          <h1>{appName}</h1>
-          <p>Suas finanças por conversa</p>
+          <h1>FinAI</h1>
+          <p>{t(lang, 'tagline')}</p>
         </div>
         <button className="user-chip" onClick={onExit} title="Trocar de perfil">
           <span>{user.avatar}</span>
-          <span className="user-chip-name">{displayName}</span>
+          <span className="user-chip-name">{user.name}</span>
           <small>trocar</small>
         </button>
       </div>
 
       <div className="stats-grid">
-        <StatCard label="Saldo total" value={formatBRL(balance)} accent={balance >= 0 ? 'var(--accent)' : 'var(--danger)'} />
-        <StatCard label="Receitas do mês" value={formatBRL(monthStats.income)} accent="var(--accent)" />
-        <StatCard label="Gastos do mês" value={formatBRL(monthStats.expense)} accent="var(--danger)" />
+        <StatCard label={t(lang, 'saldoTotal')} value={formatBRL(balance)} accent={balance >= 0 ? 'var(--accent)' : 'var(--danger)'} />
+        <StatCard label={t(lang, 'receitasMes')} value={formatBRL(monthStats.income)} accent="var(--accent)" />
+        <StatCard label={t(lang, 'gastosMes')} value={formatBRL(monthStats.expense)} accent="var(--danger)" />
       </div>
 
       {monthStats.byCategory.length > 0 && (
         <section className="panel">
-          <h2>Gastos por categoria <small>(mês)</small></h2>
+          <h2>{t(lang, 'gastosPorCategoria')} <small>(mês)</small></h2>
           {monthStats.byCategory.slice(0, 5).map((c) => (
             <div key={c.category} className="cat-row">
               <span className="cat-name">{c.icon} {c.label}</span>
@@ -66,7 +65,7 @@ export default function Sidebar({ finai, prefsApi, user, displayName, onExit }: 
 
       {state.goals.length > 0 && (
         <section className="panel">
-          <h2>Metas 🎯</h2>
+          <h2>{t(lang, 'metas')} 🎯</h2>
           {state.goals.map((g) => {
             const p = goalProgress(g, state.transactions);
             return (
@@ -88,21 +87,19 @@ export default function Sidebar({ finai, prefsApi, user, displayName, onExit }: 
       )}
 
       <section className="panel">
-        <h2>Dicas do agente 💡</h2>
-        {tips.map((t, i) => (
-          <p key={i} className="tip" dangerouslySetInnerHTML={{ __html: t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>') }} />
+        <h2>{t(lang, 'dicasAgente')} 💡</h2>
+        {tips.map((tip, i) => (
+          <p key={i} className="tip" dangerouslySetInnerHTML={{ __html: tip.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>') }} />
         ))}
       </section>
 
       <section className="panel">
-        <h2>Transações recentes</h2>
-        <TransactionList finai={finai} />
+        <h2>{t(lang, 'transacoesRecentes')}</h2>
+        <TransactionList finai={finai} lang={lang} />
       </section>
 
-      <Settings prefsApi={prefsApi} />
-
-      <button className="reset-btn" onClick={() => { if (confirm('Apagar todos os dados do app?')) finai.resetAll(); }}>
-        🗑️ Apagar todos os dados
+      <button className="reset-btn" onClick={() => { if (confirm(t(lang, 'apagarConfirm'))) finai.resetAll(); }}>
+        🗑️ {t(lang, 'apagarDados')}
       </button>
     </aside>
   );

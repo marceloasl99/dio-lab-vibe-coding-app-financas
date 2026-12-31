@@ -5,29 +5,41 @@ import type { UserProfile } from './lib/users';
 import Chat from './components/Chat';
 import Sidebar from './components/Sidebar';
 import UserSelect from './components/UserSelect';
+import TopBar from './components/TopBar';
+import ChartsPanel from './components/ChartsPanel';
+import type { PrefsApi } from './lib/prefs';
+import type { FinAI } from './lib/store';
 import './App.css';
 
-function Workspace({ user, onExit }: { user: UserProfile; onExit: () => void }) {
-  const finai = useFinAI(user.id);
-  const prefsApi = usePrefs();
-  const displayName = prefsApi.prefs.userName.trim() || user.name;
+function Workspace({ user, onExit, prefsApi }: { user: UserProfile; onExit: () => void; prefsApi: PrefsApi }) {
+  const finai: FinAI = useFinAI(user.id);
 
   return (
-    <div className="app">
-      <Sidebar finai={finai} prefsApi={prefsApi} user={user} displayName={displayName} onExit={onExit} />
-      <main className="main">
-        <Chat finai={finai} prefsApi={prefsApi} userName={displayName} />
-      </main>
+    <div className="app-shell">
+      <TopBar prefsApi={prefsApi} />
+      <div className="app-body">
+        <Sidebar finai={finai} prefsApi={prefsApi} user={user} onExit={onExit} />
+        <main className="main">
+          <Chat finai={finai} prefsApi={prefsApi} userName={user.name} />
+          <ChartsPanel transactions={finai.state.transactions} lang={prefsApi.prefs.lang} />
+        </main>
+      </div>
     </div>
   );
 }
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
+  const prefsApi = usePrefs();
 
   if (!user) {
-    return <UserSelect onSelect={setUser} />;
+    return (
+      <div className="app-shell">
+        <TopBar prefsApi={prefsApi} />
+        <UserSelect onSelect={setUser} lang={prefsApi.prefs.lang} />
+      </div>
+    );
   }
 
-  return <Workspace user={user} onExit={() => setUser(null)} />;
+  return <Workspace user={user} onExit={() => setUser(null)} prefsApi={prefsApi} />;
 }

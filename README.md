@@ -66,7 +66,8 @@ determinístico — detalhes e avisos na seção [🧠 Como o Agente Financeiro 
 7. **Corrija uma classificação**: `na verdade isso foi transporte` ou `apaga o último gasto`.
 8. **Recarregue a página**: tudo continua lá — cada perfil tem dados isolados no navegador.
 9. **Troque de perfil** pelo chip na sidebar ou volte à tela inicial para escolher outro.
-10. **Personalize**: no painel *Personalizar*, mude seu nome, o nome do app e a cor de destaque.
+10. **Mude o tema** (Claro/Escuro/Oceano) e o **idioma** (PT-BR/EN) na barra superior —
+    repare no relógio ao vivo e nos gráficos abaixo do chat (alterna 2D/3D).
 
 ---
 
@@ -240,21 +241,26 @@ timeout, o parser determinístico assume — o app nunca fica sem resposta.
 ## ✨ Recursos de interface e personalização
 
 - **Multi-usuário fictício**: tela inicial com disclaimer educacional e **6 perfis de teste**
-  (Ana, Bruno, Carla, Diego, Elisa, Felipe); cada perfil tem transações, metas e chat isolados
-  em `localStorage` (`finai-state-v1-{id}`), com opção de zerar por perfil ou todos de uma vez;
+  (Ana, Bruno, Carla, Diego, Elisa, Felipe); o perfil escolhido é o "usuário logado" — cada um
+  tem transações, metas e chat isolados em `localStorage` (`finai-state-v1-{id}`), com opção de
+  zerar por perfil ou todos de uma vez;
+- **3 temas visuais** (*Claro* padrão, *Escuro* e *Oceano*) com variáveis CSS, inspirados na
+  linguagem visual de bancos digitais (Itaú, Santander, Nubank, Bradesco): cartões com sombra
+  suave, hierarquia clara e semântica verde/vermelho para entradas e saídas;
+- **TopBar fixa**: relógio ao vivo (data + hora), seletor de **idioma PT-BR/EN** (interface
+  traduzida; respostas do agente seguem em PT-BR) e seletor de **tema**;
+- **Painel de gráficos interativo** abaixo do chat: gastos por mês em **barras 2D ou 3D**
+  (alternância, tooltips com valores), donut de gastos por categoria com hover e linha de saldo
+  acumulado dos últimos 6 meses;
 - **Chat estilo mensageiro**: bolhas diferenciadas, avatar do agente, sugestões clicáveis,
   renderização de negrito e "digitando…" simulado para resposta natural;
 - **Dashboard lateral em tempo real**: saldo total, receitas e gastos do mês, barras de gastos por
   categoria, metas com progresso e últimas 12 transações;
-- **Painel Personalizar 🎨** (novo):
-  - **Seu nome** — o agente passa a te cumprimentar pelo nome;
-  - **Nome do app** — rebatiza o app na interface e nas respostas;
-  - **Cor de destaque** — 8 presets + cor personalizada via color picker; a cor propaga por CSS
-    variables para botões, gráficos, badges e balões do chat;
-  - Tudo persistido em `localStorage` (`finai-prefs-v1`);
+- **Identidade fixa "FinAI"**: nome do app e acento roxo `#820AD1` (referência Nubank) são
+  fixos por design — a personalização ficou nos temas e no idioma;
 - **Tema dark** com variáveis CSS centralizadas e layout responsivo (sidebar vira topo no mobile);
 - **Persistência total no navegador**: transações, metas, histórico do chat e preferências
-  sobrevivem a reloads — sem backend, sem cadastro, sem tracking.
+  (tema + idioma) sobrevivem a reloads — sem backend, sem cadastro, sem tracking.
 
 ---
 
@@ -315,10 +321,11 @@ conversa — que é exatamente o que o PRD pedia para validar.
         │   ├── prefs.ts        # Preferências (nome, app, cor)
         │   └── users.ts        # 6 perfis fictícios de demonstração
         └── components/
-            ├── UserSelect.tsx  # Tela inicial: escolha de perfil + disclaimer
             ├── Chat.tsx        # Interface de conversa + lista de transações
             ├── Sidebar.tsx     # Dashboard: KPIs, categorias, metas, dicas
-            └── Settings.tsx    # Painel de personalização
+            ├── ChartsPanel.tsx # Gráficos 2D/3D: meses, categorias (donut), saldo
+            ├── TopBar.tsx      # Relógio, idioma PT/EN e seletor de tema
+            └── UserSelect.tsx  # Tela inicial: escolha de perfil + disclaimer
 ```
 
 ---

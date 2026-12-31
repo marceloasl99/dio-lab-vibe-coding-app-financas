@@ -6,6 +6,8 @@ import { interpretWithLLM } from '../lib/llm';
 import { respond } from '../lib/brain';
 import { categoryById } from '../lib/categories';
 import { formatBRL } from '../lib/stats';
+import { t } from '../lib/i18n';
+import type { Lang } from '../lib/prefs';
 
 function renderText(text: string) {
   // markdown simples: **bold** e quebras de linha
@@ -27,7 +29,7 @@ export default function Chat({ finai, prefsApi, userName }: { finai: FinAI; pref
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const { state, addMessage, completeOnboarding } = finai;
-  const { prefs } = prefsApi;
+  const lang: Lang = prefsApi.prefs.lang;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -36,8 +38,7 @@ export default function Chat({ finai, prefsApi, userName }: { finai: FinAI; pref
   useEffect(() => {
     if (!state.onboardingDone && state.messages.length === 0) {
       const name = userName.trim();
-      const app = prefs.appName.trim() || 'FinAI';
-      const greeting = `Oi${name ? `, ${name}` : ''}! Eu sou o **${app}**, seu consultor financeiro pessoal. 💰\n\nPode me contar suas finanças do jeito que fala com um amigo:\n\n- 💸 "gastei 45 no almoço"\n- 💵 "recebi 3000 de salário"\n- 🎯 "quero juntar 3000 em 6 meses"\n- 📊 "como foi minha semana?"\n- 💡 "me dá dicas de economia"\n\nVou registrar, classificar e organizar tudo automaticamente. Vamos começar?`;
+      const greeting = `Oi${name ? `, ${name}` : ''}! Eu sou o **FinAI**, seu consultor financeiro pessoal. 💰\n\nPode me contar suas finanças do jeito que fala com um amigo:\n\n- 💸 "gastei 45 no almoço"\n- 💵 "recebi 3000 de salário"\n- 🎯 "quero juntar 3000 em 6 meses"\n- 📊 "como foi minha semana?"\n- 💡 "me dá dicas de economia"\n\nVou registrar, classificar e organizar tudo automaticamente. Vamos começar?`;
       addMessage('agent', greeting);
       completeOnboarding();
     }
@@ -91,7 +92,7 @@ export default function Chat({ finai, prefsApi, userName }: { finai: FinAI; pref
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send()}
-          placeholder='Experimente: "gastei 50 no mercado" ou "como foi minha semana?"'
+          placeholder={t(lang, 'chatPlaceholder')}
           autoFocus
         />
         <button onClick={send} aria-label="Enviar">➤</button>
@@ -100,9 +101,9 @@ export default function Chat({ finai, prefsApi, userName }: { finai: FinAI; pref
   );
 }
 
-export function TransactionList({ finai }: { finai: FinAI }) {
+export function TransactionList({ finai, lang }: { finai: FinAI; lang: Lang }) {
   const txs = finai.state.transactions.slice(0, 12);
-  if (txs.length === 0) return <p className="empty">Nenhuma transação ainda. Comece conversando! 💬</p>;
+  if (txs.length === 0) return <p className="empty">{t(lang, 'nenhumaTransacao')}</p>;
   return (
     <ul className="tx-list">
       {txs.map((t) => {
