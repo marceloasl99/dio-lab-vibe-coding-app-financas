@@ -25,6 +25,7 @@ export function clearAllUserData(): void {
     localStorage.removeItem(`finai-state-v1-${u.id}`);
     localStorage.removeItem(`finai-state-v2-${u.id}`);
     localStorage.removeItem(`finai-state-v3-${u.id}`);
+    localStorage.removeItem(`finai-state-v4-${u.id}`);
   }
   localStorage.removeItem('finai-prefs-v2');
 }

@@ -162,8 +162,8 @@ export function seedState(userId: string): FinAIState {
     });
   };
 
-  // 7 meses de histórico (inclui o mês atual até hoje)
-  for (let back = 6; back >= 0; back--) {
+  // 24 meses de histórico (inclui o mês atual até hoje)
+  for (let back = 23; back >= 0; back--) {
     const base = new Date(now.getFullYear(), now.getMonth() - back, 1);
     const y = base.getFullYear();
     const m = base.getMonth() + 1;

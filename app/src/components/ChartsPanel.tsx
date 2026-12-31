@@ -178,22 +178,25 @@ function PieChart({ transactions, range, lang, showTip, hideTip }: {
   showTip: (e: React.MouseEvent, tip: Omit<TipState, 'x' | 'y'>) => void;
   hideTip: () => void;
 }) {
-  const slices = useMemo(() => {
+  const { slices, grandTotal } = useMemo(() => {
     const map = new Map<string, number>();
+    let grand = 0;
     for (const tx of transactions) {
       if (tx.type !== 'expense' || tx.date < range.start || tx.date > range.end) continue;
       map.set(tx.category, (map.get(tx.category) ?? 0) + tx.amount);
+      grand += tx.amount;
     }
     const total = [...map.values()].reduce((a, b) => a + b, 0);
-    return [...map.entries()]
+    const list = [...map.entries()]
       .map(([id, totalCat]) => ({ id: id as CategoryId, total: totalCat, cat: categoryById(id as CategoryId), pct: total > 0 ? (totalCat / total) * 100 : 0 }))
       .sort((a, b) => b.total - a.total)
       .slice(0, 8);
+    return { slices: list, grandTotal: grand };
   }, [transactions, range]);
 
   if (slices.length === 0) return <p className="chart-empty">{t(lang, 'semDados')}</p>;
 
-  const total = slices.reduce((a, s) => a + s.total, 0);
+  const total = grandTotal;
   const CX = 90, CY = 90, R = 78;
   const PALETTE = ['#820ad1', '#16a34a', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899', '#14b8a6', '#a855f7'];
 
@@ -217,28 +220,32 @@ function PieChart({ transactions, range, lang, showTip, hideTip }: {
 
   return (
     <div className="pie-wrap">
-      <svg viewBox="0 0 180 180" className="pie-svg">
-        {paths.map((p) => (
-          <path
-            key={p.id}
-            d={p.d}
-            fill={p.color}
-            className="pie-slice"
-            onMouseMove={(e) => showTip(e, {
-              title: `${p.cat.icon} ${p.cat.label}`,
-              lines: [
-                { text: `${t(lang, 'saidas')}: ${formatBRL(p.total)}`, cls: 'out' },
-                { text: `${p.pct.toFixed(1)}% do total`, cls: 'dim' },
-                { text: '──────────', cls: 'dim' },
-                ...txLines(transactions, p.id),
-              ],
-            })}
-            onMouseLeave={hideTip}
-          />
-        ))}
-        <text x={CX} y={CY - 4} textAnchor="middle" className="pie-total">{formatBRL(total)}</text>
-        <text x={CX} y={CY + 12} textAnchor="middle" className="pie-sub">{t(lang, 'saidas')}</text>
-      </svg>
+      <div className="pie-col">
+        <svg viewBox="0 0 180 180" className="pie-svg">
+          {paths.map((p) => (
+            <path
+              key={p.id}
+              d={p.d}
+              fill={p.color}
+              className="pie-slice"
+              onMouseMove={(e) => showTip(e, {
+                title: `${p.cat.icon} ${p.cat.label}`,
+                lines: [
+                  { text: `${t(lang, 'saidas')}: ${formatBRL(p.total)}`, cls: 'out' },
+                  { text: `${p.pct.toFixed(1)}% do total`, cls: 'dim' },
+                  { text: '──────────', cls: 'dim' },
+                  ...txLines(transactions, p.id),
+                ],
+              })}
+              onMouseLeave={hideTip}
+            />
+          ))}
+        </svg>
+        <div className="pie-total-below">
+          <span className="pie-total-num">{formatBRL(total)}</span>
+          <span className="pie-total-cap">{t(lang, 'saidas')}</span>
+        </div>
+      </div>
       <div className="pie-legend">
         {paths.map((p) => (
           <div key={p.id} className="pie-lg-row">
@@ -270,6 +277,11 @@ function LineChart({ buckets, lang, showTip, hideTip }: {
   const y = (v: number) => padT + ih - (v / niceMax) * ih;
   const line = (key: 'income' | 'expense') =>
     buckets.map((b, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(b[key]).toFixed(1)}`).join(' ');
+  const area = (key: 'income' | 'expense') => {
+    const base = padT + ih;
+    const pts = buckets.map((b, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(b[key]).toFixed(1)}`).join(' ');
+    return `${pts} L${x(buckets.length - 1).toFixed(1)},${base} L${x(0).toFixed(1)},${base} Z`;
+  };
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => niceMax * f);
 
   if (buckets.length === 0 || buckets.every((b) => b.income === 0 && b.expense === 0)) {
@@ -294,6 +306,16 @@ function LineChart({ buckets, lang, showTip, hideTip }: {
   return (
     <svg className="line-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
       onMouseMove={onMove} onMouseLeave={hideTip}>
+      <defs>
+        <linearGradient id="gradIncome" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#16a34a" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#16a34a" stopOpacity="0.02" />
+        </linearGradient>
+        <linearGradient id="gradExpense" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ef4444" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#ef4444" stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
       {ticks.map((v, i) => (
         <g key={i}>
           <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} className="grid-line" />
@@ -307,6 +329,8 @@ function LineChart({ buckets, lang, showTip, hideTip }: {
           <text key={b.key} x={x(i)} y={H - 8} className="axis-label" textAnchor="middle">{b.label}</text>
         ) : null,
       )}
+      <path d={area('expense')} fill="url(#gradExpense)" />
+      <path d={area('income')} fill="url(#gradIncome)" />
       <path d={line('expense')} className="line-path expense" fill="none" />
       <path d={line('income')} className="line-path income" fill="none" />
       {buckets.map((b, i) => (

@@ -3,7 +3,7 @@ import type { FinAIState, Transaction, Goal, ChatMessage, Tip } from '../types';
 import { seedState } from './seed';
 
 function storageKey(userId: string): string {
-  return `finai-state-v3-${userId}`;
+  return `finai-state-v4-${userId}`;
 }
 
 const DEFAULT_STATE: FinAIState = {

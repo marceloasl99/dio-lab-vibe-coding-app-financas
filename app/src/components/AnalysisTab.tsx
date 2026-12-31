@@ -34,7 +34,7 @@ export default function AnalysisTab({ finai, lang }: { finai: FinAI; lang: Lang 
 
   return (
     <div className="tab-scroll">
-      <div className="tab-inner">
+      <div className="tab-inner wide">
         <div className="period-controls period-top">
           {PERIODS.map((p) => (
             <button
