@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
 import type { PrefsApi, Lang } from '../lib/prefs';
 import { t } from '../lib/i18n';
+import { PERIODS, type PeriodId } from '../lib/period';
 
 export type TabId = 'assistant' | 'analysis' | 'help' | 'profile';
+
+export interface PeriodApi {
+  period: PeriodId;
+  setPeriod: (p: PeriodId) => void;
+  from: string;
+  setFrom: (v: string) => void;
+  to: string;
+  setTo: (v: string) => void;
+}
 
 const TABS: { id: TabId; icon: string; key: string }[] = [
   { id: 'assistant', icon: '💬', key: 'tabAssistant' },
@@ -20,11 +30,12 @@ function useClock() {
   return now;
 }
 
-export default function TopBar({ prefsApi, tab, onTab, userChip }: {
+export default function TopBar({ prefsApi, tab, onTab, userChip, periodApi }: {
   prefsApi: PrefsApi;
   tab?: TabId;
   onTab?: (tab: TabId) => void;
   userChip?: React.ReactNode;
+  periodApi?: PeriodApi;
 }) {
   const { prefs, update, themes } = prefsApi;
   const now = useClock();
@@ -59,6 +70,27 @@ export default function TopBar({ prefsApi, tab, onTab, userChip }: {
       )}
 
       <div className="topbar-right">
+        {periodApi && (
+          <span className="topbar-period">
+            <select
+              className="topbar-select"
+              value={periodApi.period}
+              onChange={(e) => periodApi.setPeriod(e.target.value as PeriodId)}
+              aria-label="Período / Period"
+            >
+              {PERIODS.map((p) => (
+                <option key={p.id} value={p.id}>{t(lang, p.key)}</option>
+              ))}
+            </select>
+            {periodApi.period === 'custom' && (
+              <span className="topbar-custom">
+                <input type="month" value={periodApi.from} onChange={(e) => periodApi.setFrom(e.target.value)} aria-label={t(lang, 'de')} />
+                <span>→</span>
+                <input type="month" value={periodApi.to} onChange={(e) => periodApi.setTo(e.target.value)} aria-label={t(lang, 'ate')} />
+              </span>
+            )}
+          </span>
+        )}
         {userChip}
         <span className="topbar-clock">{dateStr} · {timeStr}</span>
         <select

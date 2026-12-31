@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useFinAI } from './lib/store';
 import { usePrefs } from './lib/prefs';
 import type { UserProfile } from './lib/users';
+import { rangeForPeriod, type PeriodId } from './lib/period';
 import Chat from './components/Chat';
 import UserSelect from './components/UserSelect';
 import TopBar, { type TabId } from './components/TopBar';
@@ -18,7 +19,17 @@ import './App.css';
 function Workspace({ user, onExit, prefsApi }: { user: UserProfile; onExit: () => void; prefsApi: PrefsApi }) {
   const finai: FinAI = useFinAI(user.id);
   const [tab, setTab] = useState<TabId>('assistant');
+  const [period, setPeriod] = useState<PeriodId>('month');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const lang = prefsApi.prefs.lang;
+
+  const range = useMemo(
+    () => rangeForPeriod(period, from, to) ?? rangeForPeriod('month', '', ''),
+    [period, from, to],
+  )!;
+
+  const periodApi = { period, setPeriod, from, setFrom, to, setTo };
 
   return (
     <div className="app-shell">
@@ -26,6 +37,7 @@ function Workspace({ user, onExit, prefsApi }: { user: UserProfile; onExit: () =
         prefsApi={prefsApi}
         tab={tab}
         onTab={setTab}
+        periodApi={periodApi}
         userChip={
           <button className="user-chip" onClick={onExit} title="Trocar de perfil">
             <span>{user.avatar}</span>
@@ -39,10 +51,10 @@ function Workspace({ user, onExit, prefsApi }: { user: UserProfile; onExit: () =
             <div className="chat-center">
               <Chat finai={finai} prefsApi={prefsApi} userName={user.name} />
             </div>
-            <MonthPanel finai={finai} lang={lang} />
+            <MonthPanel finai={finai} lang={lang} range={range} />
           </div>
         )}
-        {tab === 'analysis' && <AnalysisTab finai={finai} lang={lang} />}
+        {tab === 'analysis' && <AnalysisTab finai={finai} lang={lang} range={range} />}
         {tab === 'help' && <HelpTab lang={lang} />}
         {tab === 'profile' && <ProfileTab finai={finai} user={user} prefsApi={prefsApi} onExit={onExit} />}
       </main>

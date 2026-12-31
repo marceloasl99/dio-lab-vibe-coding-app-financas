@@ -364,6 +364,18 @@ body {
   outline: none;
 }
 .topbar-select:focus { border-color: var(--accent); }
+.topbar-period { display: inline-flex; align-items: center; gap: 6px; }
+.topbar-custom { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-dim); }
+.topbar-custom input[type='month'] {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color-scheme: inherit;
+}
+.topbar-custom input[type='month']:focus { border-color: var(--accent); outline: none; }
 
 .app-shell { display: flex; flex-direction: column; height: 100vh; }
 .app-body { flex: 1; display: flex; min-height: 0; }

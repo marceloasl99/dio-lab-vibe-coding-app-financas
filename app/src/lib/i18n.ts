@@ -72,9 +72,10 @@ const pt: Record<string, string> = {
   apiLimpar: 'Limpar',
   // painel lateral
   resumoMes: 'Resumo do mês',
+  resumoPeriodo: 'Resumo do período',
   programadosFuturos: 'Lançamentos programados',
   proximasOcorrencias: 'Próximas ocorrências',
-  saldoProjetado: 'Saldo estimado p/ fim do mês',
+  saldoProjetado: 'Saldo estimado no período',
   semProgramados: 'Nenhum lançamento programado ainda.',
   ateDia: 'até dia',
   detHint: 'Passe o mouse sobre uma categoria para ver os lançamentos',
@@ -146,9 +147,10 @@ const en: Record<string, string> = {
   apiLimpar: 'Clear',
   // side panel
   resumoMes: 'Month summary',
+  resumoPeriodo: 'Period summary',
   programadosFuturos: 'Scheduled transactions',
   proximasOcorrencias: 'Upcoming occurrences',
-  saldoProjetado: 'Estimated month-end balance',
+  saldoProjetado: 'Estimated balance in period',
   semProgramados: 'No scheduled transactions yet.',
   ateDia: 'until day',
   detHint: 'Hover over a category to see its transactions',

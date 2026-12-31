@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import type { FinAI } from '../lib/store';
 import type { Lang } from '../lib/prefs';
 import type { ScheduledItem } from '../types';
-import { statsFor, totalBalance, formatBRL, monthKey } from '../lib/stats';
+import type { DateRange } from '../lib/period';
+import { totalBalance, formatBRL, statsForRange } from '../lib/stats';
 import { categoryById } from '../lib/categories';
 import { t } from '../lib/i18n';
 
@@ -35,9 +36,34 @@ function upcomingOccurrences(scheduled: ScheduledItem[], monthsAhead = 2): Occur
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export default function MonthPanel({ finai, lang }: { finai: FinAI; lang: Lang }) {
+/** Ocorrências programadas dentro do range (a partir de hoje). */
+function occurrencesInRange(scheduled: ScheduledItem[], range: DateRange): Occurrence[] {
+  const start = range.start > TODAY ? range.start : TODAY;
+  if (start > range.end) return [];
+  const out: Occurrence[] = [];
+  // gera ocorrências para todos os meses que intersectam o range
+  let d = new Date(CUR_YEAR, CUR_MONTH - 1, 1);
+  const endD = new Date(range.end + 'T12:00:00');
+  while (d <= endD) {
+    for (const item of scheduled) {
+      const date = occurrenceInMonth(item, d.getFullYear(), d.getMonth() + 1);
+      if (date >= start && date <= range.end) out.push({ item, date });
+    }
+    d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  }
+  return out;
+}
+
+export default function MonthPanel({ finai, lang, range }: {
+  finai: FinAI;
+  lang: Lang;
+  range: DateRange;
+}) {
   const { state } = finai;
-  const monthStats = statsFor(state.transactions, 'month');
+  const periodStats = useMemo(
+    () => statsForRange(state.transactions, range.start, range.end),
+    [state.transactions, range],
+  );
   const balance = totalBalance(state.transactions);
 
   const occurrences = useMemo(
@@ -45,16 +71,13 @@ export default function MonthPanel({ finai, lang }: { finai: FinAI; lang: Lang }
     [state.scheduled],
   );
 
-  // Projeção: saldo atual + programados de receita/despesa que ainda faltam ocorrer neste mês
-  const { projIncome, projExpense } = useMemo(() => {
-    const remaining = state.scheduled
-      .map((item) => ({ item, date: occurrenceInMonth(item, CUR_YEAR, CUR_MONTH) }))
-      .filter((o) => monthKey(o.date) === `${CUR_YEAR}-${String(CUR_MONTH).padStart(2, '0')}` && o.date >= TODAY);
-    return {
-      projIncome: remaining.filter((o) => o.item.type === 'income').reduce((a, o) => a + o.item.amount, 0),
-      projExpense: remaining.filter((o) => o.item.type === 'expense').reduce((a, o) => a + o.item.amount, 0),
-    };
-  }, [state.scheduled]);
+  const showProjection = range.end >= TODAY;
+  const remaining = useMemo(
+    () => occurrencesInRange(state.scheduled, range),
+    [state.scheduled, range],
+  );
+  const projIncome = remaining.filter((o) => o.item.type === 'income').reduce((a, o) => a + o.item.amount, 0);
+  const projExpense = remaining.filter((o) => o.item.type === 'expense').reduce((a, o) => a + o.item.amount, 0);
   const projected = balance + projIncome - projExpense;
 
   const shown = occurrences.slice(0, 8);
@@ -62,29 +85,31 @@ export default function MonthPanel({ finai, lang }: { finai: FinAI; lang: Lang }
   return (
     <aside className="month-panel">
       <section className="panel">
-        <h2>{t(lang, 'resumoMes')}</h2>
+        <h2>{t(lang, 'resumoPeriodo')}</h2>
         <div className="month-summary">
           <div className="ms-row in">
             <span>{t(lang, 'entradas')}</span>
-            <strong>{formatBRL(monthStats.income)}</strong>
+            <strong>{formatBRL(periodStats.income)}</strong>
           </div>
           <div className="ms-row out">
             <span>{t(lang, 'saidas')}</span>
-            <strong>{formatBRL(monthStats.expense)}</strong>
+            <strong>{formatBRL(periodStats.expense)}</strong>
           </div>
           <div className="ms-row balance">
             <span>{t(lang, 'saldo')}</span>
-            <strong style={{ color: monthStats.balance >= 0 ? 'var(--accent)' : 'var(--danger)' }}>
-              {formatBRL(monthStats.balance)}
+            <strong style={{ color: periodStats.balance >= 0 ? 'var(--accent)' : 'var(--danger)' }}>
+              {formatBRL(periodStats.balance)}
             </strong>
           </div>
         </div>
-        <div className="ms-projection">
-          <span>{t(lang, 'saldoProjetado')}</span>
-          <strong style={{ color: projected >= 0 ? 'var(--accent)' : 'var(--danger)' }}>
-            {formatBRL(projected)}
-          </strong>
-        </div>
+        {showProjection && (
+          <div className="ms-projection">
+            <span>{t(lang, 'saldoProjetado')}</span>
+            <strong style={{ color: projected >= 0 ? 'var(--accent)' : 'var(--danger)' }}>
+              {formatBRL(projected)}
+            </strong>
+          </div>
+        )}
       </section>
 
       <section className="panel">

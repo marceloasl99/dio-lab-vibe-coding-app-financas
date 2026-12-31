@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { FinAI } from '../lib/store';
 import type { Lang } from '../lib/prefs';
+import type { DateRange } from '../lib/period';
 import { goalProgress, formatBRL, generateTips, statsForRange } from '../lib/stats';
 import { t } from '../lib/i18n';
-import { PERIODS, rangeForPeriod, type PeriodId } from '../lib/period';
 import ChartsPanel from './ChartsPanel';
 
 function StatCard({ label, value, accent }: { label: string; value: string; accent?: string }) {
@@ -15,16 +15,12 @@ function StatCard({ label, value, accent }: { label: string; value: string; acce
   );
 }
 
-export default function AnalysisTab({ finai, lang }: { finai: FinAI; lang: Lang }) {
+export default function AnalysisTab({ finai, lang, range }: {
+  finai: FinAI;
+  lang: Lang;
+  range: DateRange;
+}) {
   const { state } = finai;
-  const [period, setPeriod] = useState<PeriodId>('month');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-
-  const range = useMemo(
-    () => rangeForPeriod(period, from, to) ?? rangeForPeriod('month', '', ''),
-    [period, from, to],
-  )!;
 
   const pstats = useMemo(
     () => statsForRange(state.transactions, range.start, range.end),
@@ -35,23 +31,7 @@ export default function AnalysisTab({ finai, lang }: { finai: FinAI; lang: Lang 
   return (
     <div className="tab-scroll">
       <div className="tab-inner wide">
-        <div className="period-controls period-top">
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              className={`dim-toggle-btn ${period === p.id ? 'active' : ''}`}
-              onClick={() => setPeriod(p.id)}
-            >
-              {t(lang, p.key)}
-            </button>
-          ))}
-          {period === 'custom' && (
-            <span className="custom-range">
-              <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t(lang, 'de')} />
-              <span>→</span>
-              <input type="month" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t(lang, 'ate')} />
-            </span>
-          )}
+        <div className="analysis-range">
           <span className="period-range-label">
             {range.start.split('-').reverse().join('/')} → {range.end.split('-').reverse().join('/')}
           </span>
