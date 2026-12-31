@@ -37,6 +37,7 @@
 ## 📑 Sumário
 
 - [⚡ Avalie em 1 minuto](#-avalie-em-1-minuto)
+- [🖼️ O app em funcionamento](#️-o-app-em-funcionamento)
 - [🎯 Conceito do app](#-conceito-do-app)
 - [📝 Prompts usados com a IA](#-prompts-usados-com-a-ia)
 - [🤖 Interações com a IA](#-interações-com-a-ia)
@@ -76,6 +77,22 @@
 9. **Recarregue a página**: tudo continua lá — cada perfil tem dados isolados no navegador.
 10. **Olhe o log da API** acima do rodapé: cada chamada às IAs gratuitas aparece em tempo real
     (provider, status, latência e intenção detectada).
+
+---
+
+## 🖼️ O app em funcionamento
+
+| Tela inicial — escolha do perfil fictício | Assistente — chat + resumo do período |
+|:---:|:---:|
+| ![Seleção de perfil](images/01-selecao-perfil.png) | ![Assistente](images/02-assistente.png) |
+
+| Aba Análise — gráficos interativos | Aba Ajuda — roteiro de uso |
+|:---:|:---:|
+| ![Análise](images/03-analise.png) | ![Ajuda](images/04-ajuda.png) |
+
+| Aba Perfil — dados fictícios | Tema Escuro + idioma EN |
+|:---:|:---:|
+| ![Perfil](images/05-perfil.png) | ![Dark + EN](images/06-analise-dark-en.png) |
 
 ---
 
