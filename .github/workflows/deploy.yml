@@ -31,9 +31,6 @@ jobs:
 
       - name: Build
         working-directory: app
-        env:
-          VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
-          VITE_GEMINI_MODEL: ${{ secrets.VITE_GEMINI_MODEL }}
         run: npm run build
 
       - uses: actions/configure-pages@v5

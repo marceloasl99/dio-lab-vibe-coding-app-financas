@@ -1,9 +1,22 @@
 import type { Intent } from './parser';
 import type { CategoryId } from '../types';
 
-const GEMINI_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
-const GEMINI_MODEL = (import.meta.env.VITE_GEMINI_MODEL as string | undefined)?.trim() || 'gemini-2.5-flash';
-const TIMEOUT_MS = 6000;
+/**
+ * Camada de IA do FinAI — endpoints gratuitos de terceiros (OpenAI-compatible).
+ *
+ * ⚠️ Uso estritamente educacional: esses serviços não têm SLA, podem sair do ar
+ * ou mudar de comportamento sem aviso. O app sempre cai no parser local quando
+ * eles falham — nunca fica sem resposta.
+ *
+ * Ordem de tentativa: apiaifree → flm (fallback) → parser local.
+ */
+const PROVIDERS = [
+  'https://api.apiaifree.com/v1/chat/completions',
+  'https://flm.stonech.at/v1/chat/completions',
+];
+
+const MODEL = 'free-ai';
+const TIMEOUT_MS = 8000;
 
 const VALID_KINDS = [
   'expense', 'income', 'goal', 'goal_progress', 'summary', 'tips',
@@ -118,9 +131,7 @@ export function jsonToIntent(j: LLMJson): Intent | null {
   }
 }
 
-async function askGemini(text: string): Promise<string | null> {
-  if (!GEMINI_KEY) return null;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`;
+async function askProvider(url: string, text: string): Promise<string | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -129,14 +140,16 @@ async function askGemini(text: string): Promise<string | null> {
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 300 },
+        model: MODEL,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: text },
+        ],
       }),
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+    return data?.choices?.[0]?.message?.content ?? null;
   } catch {
     return null;
   } finally {
@@ -144,23 +157,22 @@ async function askGemini(text: string): Promise<string | null> {
   }
 }
 
-export function llmAvailable(): boolean {
-  return Boolean(GEMINI_KEY);
-}
-
 /**
- * Interpreta uma mensagem usando LLM. Retorna um Intent ou null
- * (o chamador deve cair no parser local nesse caso).
+ * Interpreta uma mensagem usando os endpoints gratuitos (com fallback em cadeia).
+ * Retorna um Intent ou null — o chamador cai no parser local nesse caso.
  */
 export async function interpretWithLLM(text: string): Promise<Intent | null> {
-  const raw = await askGemini(text);
-  if (!raw) return null;
-  // extrai o primeiro objeto JSON da resposta, tolerando markdown
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  try {
-    return jsonToIntent(JSON.parse(match[0]) as LLMJson);
-  } catch {
-    return null;
+  for (const url of PROVIDERS) {
+    const raw = await askProvider(url, text);
+    if (!raw) continue;
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) continue;
+    try {
+      const intent = jsonToIntent(JSON.parse(match[0]) as LLMJson);
+      if (intent) return intent;
+    } catch {
+      // tenta o próximo provider
+    }
   }
+  return null;
 }

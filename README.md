@@ -24,7 +24,12 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="Licença MIT" /></a>
 </p>
 
-> ⚠️ **Demonstração educacional.** O FinAI **não conecta contas bancárias reais**, não movimenta dinheiro e não usa um LLM externo neste repositório: o "Agente Financeiro" é um interpretador determinístico de linguagem natural em português, executado 100% no navegador. Todos os dados ficam salvos apenas no `localStorage` do visitante.
+> ⚠️ **Demonstração educacional.** O FinAI **não conecta contas bancárias reais**, não movimenta
+> dinheiro e **não possui login**: a tela inicial oferece **6 perfis fictícios** (Ana, Bruno,
+> Carla, Diego, Elisa e Felipe) só para demonstrar a persistência por usuário. Todos os dados
+> ficam no `localStorage` do navegador de cada perfil. A interpretação de linguagem usa
+> **endpoints gratuitos de terceiros** (sem SLA) com fallback para um parser local
+determinístico — detalhes e avisos na seção [🧠 Como o Agente Financeiro funciona](#-como-o-agente-financeiro-funciona).
 
 ---
 
@@ -41,6 +46,7 @@
 - [⚙️ Executar localmente](#️-executar-localmente)
 - [🚀 Deploy no GitHub Pages](#-deploy-no-github-pages)
 - [🧠 Reflexão sobre o processo de Vibe Coding](#-reflexão-sobre-o-processo-de-vibe-coding)
+- [📜 Transcript do processo de desenvolvimento](docs/chat-historico.md)
 - [⚠️ Limitações da demonstração](#️-limitações-da-demonstração)
 - [📜 Licença](#-licença)
 
@@ -48,14 +54,19 @@
 
 ## ⚡ Avalie em 1 minuto
 
-1. **Abra a demo** e converse com o agente no chat — ele já te cumprimenta e ensina os comandos.
+1. **Escolha um perfil fictício** na tela inicial — o aviso explica que é projeto educacional,
+   sem login, com dados isolados por perfil neste navegador. O agente já te cumprimenta e ensina
+   os comandos.
 2. **Registre um gasto**: digite `gastei 45 no almoço` ou `paguei 89,90 de uber ontem` e veja a classificação automática por categoria.
 3. **Registre uma receita**: `recebi 3500 de salário`.
-4. **Crie uma meta**: `quero juntar 3000 em 6 meses` e acompanhe a barra de progresso na lateral.
+4. **Crie uma meta**: `quero juntar 3000 em 6 meses` ou `quero criar uma reserva de emergência
+   de 5000, começando com 200 por mês` — o LLM entende frases completas.
 5. **Peça um resumo**: `como foi minha semana?` ou `meu saldo do mês`.
 6. **Peça dicas**: `me dá dicas de economia` — o agente analisa seus padrões reais de gasto.
 7. **Corrija uma classificação**: `na verdade isso foi transporte` ou `apaga o último gasto`.
-8. **Personalize**: no painel *Personalizar*, mude seu nome, o nome do app e a cor de destaque — tudo persiste no navegador.
+8. **Recarregue a página**: tudo continua lá — cada perfil tem dados isolados no navegador.
+9. **Troque de perfil** pelo chip na sidebar ou volte à tela inicial para escolher outro.
+10. **Personalize**: no painel *Personalizar*, mude seu nome, o nome do app e a cor de destaque.
 
 ---
 
@@ -161,19 +172,40 @@ métricas. Usar tom educativo e linguagem acessível, em português.
 
 ## 🧠 Como o Agente Financeiro funciona
 
-O protótipo implementa localmente o comportamento definido no PRD, usando um **pipeline
-determinístico de 3 camadas** (sem chamadas externas):
+O protótipo implementa localmente o comportamento definido no PRD, usando um **pipeline de 3
+camadas com fallback em cadeia**:
 
 ```mermaid
 flowchart LR
-    A["💬 Mensagem do usuário<br/>'gastei 45 no almoço'"] --> B["🧠 Parser de intenções<br/>src/lib/parser.ts"]
-    B --> C{"Intenção"}
-    C -->|despesa/receita| D["🏷️ Classificador<br/>src/lib/categories.ts"]
-    C -->|meta/resumo/dicas| E["📊 Motor de estatísticas<br/>src/lib/stats.ts"]
-    D --> F["🗄️ Estado + localStorage<br/>src/lib/store.ts"]
-    E --> F
-    F --> G["💬 Resposta do agente<br/>src/lib/brain.ts"]
+    A["💬 Mensagem do usuário<br/>'gastei 45 no almoço'"] --> B["☁️ APIs livres (LLM)<br/>apiaifree → flm"]
+    B -->|JSON de intenção| C["🧠 Parser local<br/>src/lib/parser.ts"]
+    B -->|falha/timeout| C
+    C --> D{"Intenção"}
+    D -->|despesa/receita| E["🏷️ Classificador<br/>src/lib/categories.ts"]
+    D -->|meta/resumo/dicas| F["📊 Motor de estatísticas<br/>src/lib/stats.ts"]
+    E --> G["🗄️ Estado + localStorage<br/>src/lib/store.ts"]
+    F --> G
+    G --> H["💬 Resposta do agente<br/>src/lib/brain.ts"]
 ```
+
+**Camada de IA real (APIs gratuitas de terceiros):** `src/lib/llm.ts` chama, em ordem:
+
+1. `https://api.apiaifree.com/v1/chat/completions`
+2. `https://flm.stonech.at/v1/chat/completions` (fallback)
+
+Ambos são endpoints **OpenAI-compatible** (`model: "free-ai"`), sem cadastro e sem chave.
+O LLM recebe um *system prompt* que exige resposta **estritamente em JSON** com a intenção
+estruturada (`kind`, `amount`, `description`, `category`, `dateOffset`, `months`, `name`,
+`period`) — as respostas ao usuário continuam sendo geradas **localmente** por `brain.ts`,
+com consistência de tom e zero alucinação. Timeout de 8s por provider; se ambos falharem, o
+**parser determinístico local** assume — o app nunca fica sem resposta.
+
+> ⚠️ **Aviso de privacidade e estabilidade:** esses endpoints são serviços de terceiros **sem
+> SLA**, mantidos por voluntários — podem sair do ar ou mudar sem aviso. A mensagem do usuário
+> (apenas o texto atual, sem histórico financeiro) trafega por eles quando disponíveis. Por ser
+> um projeto educacional fictício, isso é aceitável; **não use com dados reais sensíveis**.
+> Se um dia quiser trocar por um provedor oficial, basta editar `PROVIDERS` em `llm.ts` — o
+> contrato de resposta (JSON de intenção) permanece o mesmo.
 
 | Intenção | Exemplos de comandos | Resposta do agente |
 |----------|----------------------|--------------------|
@@ -187,17 +219,10 @@ flowchart LR
 | `delete_last` | "apaga o último gasto" | Remove o último registro |
 | `help` / `unknown` | "ajuda", texto não reconhecido | Tutorial de comandos ou pedido de reformulação |
 
-**Camada de IA real (opcional, recomendada):** quando `VITE_GEMINI_API_KEY` está configurada, o
-app consulta o **Gemini API (free tier do Google AI Studio)** antes do parser local. O LLM
-retorna **apenas a intenção estruturada em JSON** — as respostas continuam sendo geradas
-localmente, o que mantém consistência de tom, custo zero de tokens de saída e zero alucinação
-nas respostas. Sem chave, sem rede ou em caso de timeout (6s), o parser determinístico assume —
-o app nunca fica sem resposta.
-
-> 🔐 **Segurança da chave:** o Gemini permite restringir a API key por *HTTP referrer*. Cadastre
-> a chave limitada a `marceloasl99.github.io` e guarde-a como *Secret* do repositório
-> (`VITE_GEMINI_API_KEY`) — nunca commite a chave no código. O LLM recebe **somente o texto da
-> mensagem atual** (não o histórico financeiro completo).
+**Camada de IA real:** o app consulta os **endpoints gratuitos de IA** (`apiaifree` → `flm`,
+ver seção acima) antes do parser local. O LLM retorna **apenas a intenção estruturada em JSON** — as respostas continuam
+sendo geradas localmente, com consistência de tom e zero alucinação. Sem rede ou em caso de
+timeout, o parser determinístico assume — o app nunca fica sem resposta.
 
 **Detalhes de implementação:**
 
@@ -214,6 +239,9 @@ o app nunca fica sem resposta.
 
 ## ✨ Recursos de interface e personalização
 
+- **Multi-usuário fictício**: tela inicial com disclaimer educacional e **6 perfis de teste**
+  (Ana, Bruno, Carla, Diego, Elisa, Felipe); cada perfil tem transações, metas e chat isolados
+  em `localStorage` (`finai-state-v1-{id}`), com opção de zerar por perfil ou todos de uma vez;
 - **Chat estilo mensageiro**: bolhas diferenciadas, avatar do agente, sugestões clicáveis,
   renderização de negrito e "digitando…" simulado para resposta natural;
 - **Dashboard lateral em tempo real**: saldo total, receitas e gastos do mês, barras de gastos por
@@ -264,6 +292,8 @@ conversa — que é exatamente o que o PRD pedia para validar.
 ├── PRD.md                      # Prompt final (Product Requirements Document)
 ├── README.md                   # Este arquivo
 ├── LICENSE                     # MIT
+├── docs/
+│   └── chat-historico.md       # Transcript sanitizado do processo de Vibe Coding
 ├── .github/workflows/
 │   └── deploy.yml              # Build + deploy automático no GitHub Pages
 └── app/                        # Protótipo React + Vite + TypeScript
@@ -276,13 +306,16 @@ conversa — que é exatamente o que o PRD pedia para validar.
         ├── App.css             # Tema dark + variáveis de cor
         ├── types.ts            # Transaction, Goal, ChatMessage, Tip
         ├── lib/
-        │   ├── parser.ts       # Interpretação de intenções em PT-BR
+        │   ├── parser.ts       # Parser local de intenções PT-BR (fallback)
+        │   ├── llm.ts          # APIs livres em cadeia → JSON de intenção
         │   ├── categories.ts   # Categorias + classificação por keywords
         │   ├── stats.ts        # KPIs, metas, dicas do agente
         │   ├── brain.ts        # Respostas do agente por intenção
-        │   ├── store.ts        # Estado global + localStorage
-        │   └── prefs.ts        # Preferências (nome, app, cor)
+        │   ├── store.ts        # Estado por usuário + localStorage
+        │   ├── prefs.ts        # Preferências (nome, app, cor)
+        │   └── users.ts        # 6 perfis fictícios de demonstração
         └── components/
+            ├── UserSelect.tsx  # Tela inicial: escolha de perfil + disclaimer
             ├── Chat.tsx        # Interface de conversa + lista de transações
             ├── Sidebar.tsx     # Dashboard: KPIs, categorias, metas, dicas
             └── Settings.tsx    # Painel de personalização
@@ -295,12 +328,11 @@ conversa — que é exatamente o que o PRD pedia para validar.
 ```bash
 cd app
 npm install
-
-# Opcional — habilita o LLM (Gemini free tier)
-cp .env.example .env   # e cole sua VITE_GEMINI_API_KEY
-
 npm run dev
 ```
+
+Não é preciso configurar nenhuma chave: a camada de IA usa os endpoints gratuitos listados em
+`app/src/lib/llm.ts` (`PROVIDERS`) e cai no parser local se estiverem indisponíveis.
 
 Acesse `http://localhost:5173`. Para gerar o build de produção:
 
@@ -369,10 +401,11 @@ O `base` do Vite já está configurado para o nome do repositório em `app/vite.
 
 ## ⚠️ Limitações da demonstração
 
-- O "Agente Financeiro" é um **parser determinístico**, não um LLM — interpreta um conjunto
-  conhecido de comandos em PT-BR e não compreende linguagem totalmente aberta;
-- Dados ficam **somente no navegador** (localStorage) — sem sincronização entre dispositivos,
-  sem backup em nuvem e sem multi-usuário;
+- O "Agente Financeiro" combina **APIs gratuitas de terceiros sem SLA** (camada de intenção)
+  com **parser determinístico local** (fallback e respostas) — não é um LLM de produção e pode
+  falhar silenciosamente para o modo local quando os endpoints estiverem fora;
+- Dados ficam **somente no navegador** (localStorage, isolados por perfil fictício) — sem
+  sincronização entre dispositivos, sem backup em nuvem e sem multi-usuário real;
 - Progresso de metas usa o **superávit do mês** (receitas − despesas) como proxy de quanto foi
   reservado — uma simplificação didática;
 - Não há autenticação, criptografia de dados nem integração com instituições financeiras —

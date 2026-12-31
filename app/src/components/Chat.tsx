@@ -23,7 +23,7 @@ function renderText(text: string) {
   ));
 }
 
-export default function Chat({ finai, prefsApi }: { finai: FinAI; prefsApi: PrefsApi }) {
+export default function Chat({ finai, prefsApi, userName }: { finai: FinAI; prefsApi: PrefsApi; userName: string }) {
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const { state, addMessage, completeOnboarding } = finai;
@@ -35,7 +35,7 @@ export default function Chat({ finai, prefsApi }: { finai: FinAI; prefsApi: Pref
 
   useEffect(() => {
     if (!state.onboardingDone && state.messages.length === 0) {
-      const name = prefs.userName.trim();
+      const name = userName.trim();
       const app = prefs.appName.trim() || 'FinAI';
       const greeting = `Oi${name ? `, ${name}` : ''}! Eu sou o **${app}**, seu consultor financeiro pessoal. 💰\n\nPode me contar suas finanças do jeito que fala com um amigo:\n\n- 💸 "gastei 45 no almoço"\n- 💵 "recebi 3000 de salário"\n- 🎯 "quero juntar 3000 em 6 meses"\n- 📊 "como foi minha semana?"\n- 💡 "me dá dicas de economia"\n\nVou registrar, classificar e organizar tudo automaticamente. Vamos começar?`;
       addMessage('agent', greeting);
@@ -48,7 +48,7 @@ export default function Chat({ finai, prefsApi }: { finai: FinAI; prefsApi: Pref
     addMessage('user', text);
     // Tenta o LLM primeiro (se configurado); cai no parser local como fallback
     const intent = (await interpretWithLLM(text)) ?? parseIntent(text);
-    addMessage('agent', respond(intent, finai, prefs.userName));
+    addMessage('agent', respond(intent, finai, userName));
   }
 
   function send() {

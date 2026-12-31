@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FinAIState, Transaction, Goal, ChatMessage, Tip } from '../types';
 
-const STORAGE_KEY = 'finai-state-v1';
+function storageKey(userId: string): string {
+  return `finai-state-v1-${userId}`;
+}
 
 const DEFAULT_STATE: FinAIState = {
   transactions: [],
@@ -11,9 +13,9 @@ const DEFAULT_STATE: FinAIState = {
   onboardingDone: false,
 };
 
-function loadState(): FinAIState {
+function loadState(key: string): FinAIState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw) as FinAIState;
     return { ...DEFAULT_STATE, ...parsed };
@@ -28,12 +30,13 @@ export function uid(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${counter}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function useFinAI() {
-  const [state, setState] = useState<FinAIState>(loadState);
+export function useFinAI(userId: string) {
+  const key = storageKey(userId);
+  const [state, setState] = useState<FinAIState>(() => loadState(key));
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state]);
+    localStorage.setItem(key, JSON.stringify(state));
+  }, [key, state]);
 
   const addTransaction = useCallback((tx: Omit<Transaction, 'id' | 'createdAt'>) => {
     const full: Transaction = { ...tx, id: uid('tx'), createdAt: Date.now() };
@@ -77,8 +80,8 @@ export function useFinAI() {
 
   const resetAll = useCallback(() => {
     setState(DEFAULT_STATE);
-    localStorage.removeItem(STORAGE_KEY);
-  }, []);
+    localStorage.removeItem(key);
+  }, [key]);
 
   const completeOnboarding = useCallback(() => {
     setState((s) => ({ ...s, onboardingDone: true }));

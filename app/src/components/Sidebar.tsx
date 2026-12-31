@@ -1,5 +1,6 @@
 import type { FinAI } from '../lib/store';
 import type { PrefsApi } from '../lib/prefs';
+import type { UserProfile } from '../lib/users';
 import { statsFor, totalBalance, goalProgress, formatBRL, generateTips } from '../lib/stats';
 import { TransactionList } from './Chat';
 import Settings from './Settings';
@@ -13,7 +14,13 @@ function StatCard({ label, value, accent }: { label: string; value: string; acce
   );
 }
 
-export default function Sidebar({ finai, prefsApi }: { finai: FinAI; prefsApi: PrefsApi }) {
+export default function Sidebar({ finai, prefsApi, user, displayName, onExit }: {
+  finai: FinAI;
+  prefsApi: PrefsApi;
+  user: UserProfile;
+  displayName: string;
+  onExit: () => void;
+}) {
   const { state } = finai;
   const appName = prefsApi.prefs.appName.trim() || 'FinAI';
   const monthStats = statsFor(state.transactions, 'month');
@@ -29,6 +36,11 @@ export default function Sidebar({ finai, prefsApi }: { finai: FinAI; prefsApi: P
           <h1>{appName}</h1>
           <p>Suas finanças por conversa</p>
         </div>
+        <button className="user-chip" onClick={onExit} title="Trocar de perfil">
+          <span>{user.avatar}</span>
+          <span className="user-chip-name">{displayName}</span>
+          <small>trocar</small>
+        </button>
       </div>
 
       <div className="stats-grid">
