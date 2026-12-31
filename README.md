@@ -1,24 +1,86 @@
-# 💸 FinAI — App de Organização de Finanças Pessoais com Vibe Coding
+<p align="center">
+  <img src="app/public/finai-logo.svg" width="110" alt="Logo do FinAI" />
+</p>
 
-> Projeto do desafio **"App de Organização de Finanças Pessoais com IA"** da
-> [Digital Innovation One](https://github.com/digitalinnovationone/dio-lab-vibe-coding-app-financas).
-> Desenvolvido usando o **jeito Vibe de programar**: descrevendo a ideia em linguagem natural e
-> guiando a IA (Copilot/Lovable) para transformar intenção em conceito de produto.
+<h1 align="center">FinAI</h1>
+<p align="center">
+  <strong>Organização de finanças pessoais por conversa em linguagem natural</strong><br/>
+  Entrega do desafio <strong>DIO Academy — Vibe Coding: App de Finanças Pessoais com IA</strong>
+</p>
+
+<p align="center">
+  <a href="https://marceloasl99.github.io/dio-lab-vibe-coding-app-financas/"><img src="https://img.shields.io/badge/▶️%20Abrir%20demonstração-0d5e48?style=for-the-badge&logo=githubpages&logoColor=white" alt="Abrir demonstração" /></a>
+  &nbsp;
+  <a href="https://github.com/marceloasl99/dio-lab-vibe-coding-app-financas"><img src="https://img.shields.io/badge/📦%20Repositório-181717?style=for-the-badge&logo=github&logoColor=white" alt="Repositório" /></a>
+</p>
+
+<p align="center">
+  <a href="https://marceloasl99.github.io/dio-lab-vibe-coding-app-financas/"><img src="https://img.shields.io/badge/demo-GitHub%20Pages-22272e?logo=githubpages&logoColor=white" alt="Demo" /></a>
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Persistência-localStorage-6D28D9" alt="localStorage" />
+  <img src="https://img.shields.io/badge/Agente%20Financeiro-Parser%20PT--BR%20determinístico-0EA5E9" alt="Parser PT-BR" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="Licença MIT" /></a>
+</p>
+
+> ⚠️ **Demonstração educacional.** O FinAI **não conecta contas bancárias reais**, não movimenta dinheiro e não usa um LLM externo neste repositório: o "Agente Financeiro" é um interpretador determinístico de linguagem natural em português, executado 100% no navegador. Todos os dados ficam salvos apenas no `localStorage` do visitante.
 
 ---
 
-## 📋 O que é este repositório
+## 📑 Sumário
 
-Este repositório contém o **conceito completo** do app **FinAI**, um aplicativo de organização de
-finanças pessoais que funciona **por conversa em linguagem natural**. O foco do desafio não era
-escrever código, e sim **guiar a IA com prompts claros e estruturados** (PRD) para gerar o plano
-do MVP, o comportamento do agente financeiro e o fluxo de telas.
+- [⚡ Avalie em 1 minuto](#-avalie-em-1-minuto)
+- [🎯 Conceito do app](#-conceito-do-app)
+- [📝 Prompt final (PRD) usado com a IA](#-prompt-final-prd-usado-com-a-ia)
+- [🤖 Interações com a IA](#-interações-com-a-ia)
+- [🧠 Como o Agente Financeiro funciona](#-como-o-agente-financeiro-funciona)
+- [✨ Recursos de interface e personalização](#-recursos-de-interface-e-personalização)
+- [🏗️ Arquitetura do protótipo](#️-arquitetura-do-protótipo)
+- [📁 Estrutura do projeto](#-estrutura-do-projeto)
+- [⚙️ Executar localmente](#️-executar-localmente)
+- [🚀 Deploy no GitHub Pages](#-deploy-no-github-pages)
+- [🧠 Reflexão sobre o processo de Vibe Coding](#-reflexão-sobre-o-processo-de-vibe-coding)
+- [⚠️ Limitações da demonstração](#️-limitações-da-demonstração)
+- [📜 Licença](#-licença)
 
 ---
 
-## 📝 Prompt Final (PRD) usado com a IA
+## ⚡ Avalie em 1 minuto
 
-> O PRD completo está em [`PRD.md`](PRD.md). Segue abaixo a versão resumida enviada ao Lovable:
+1. **Abra a demo** e converse com o agente no chat — ele já te cumprimenta e ensina os comandos.
+2. **Registre um gasto**: digite `gastei 45 no almoço` ou `paguei 89,90 de uber ontem` e veja a classificação automática por categoria.
+3. **Registre uma receita**: `recebi 3500 de salário`.
+4. **Crie uma meta**: `quero juntar 3000 em 6 meses` e acompanhe a barra de progresso na lateral.
+5. **Peça um resumo**: `como foi minha semana?` ou `meu saldo do mês`.
+6. **Peça dicas**: `me dá dicas de economia` — o agente analisa seus padrões reais de gasto.
+7. **Corrija uma classificação**: `na verdade isso foi transporte` ou `apaga o último gasto`.
+8. **Personalize**: no painel *Personalizar*, mude seu nome, o nome do app e a cor de destaque — tudo persiste no navegador.
+
+---
+
+## 🎯 Conceito do app
+
+O **FinAI** transforma o controle financeiro em uma **conversa**. O problema que ele resolve é o
+abandono dos apps de finanças tradicionais: formulários longos, categorização manual e orçamentos
+que ninguém tem paciência de montar. Aqui, o usuário fala naturalmente e o agente registra,
+classifica e organiza tudo automaticamente.
+
+### As 5 funcionalidades-chave do MVP
+
+| # | Funcionalidade | Como funciona no protótipo |
+|---|----------------|----------------------------|
+| 1 | **Registro de gastos via chat** | Linguagem natural com valores (`45`, `45,90`, `1.500`) e datas relativas (`ontem`, `semana passada`) |
+| 2 | **Classificação automática** | Parser de palavras-chave atribui categoria (Alimentação, Transporte, Moradia, Lazer, Saúde, Educação, Compras, Assinaturas) + correção conversacional |
+| 3 | **Metas financeiras** | `quero juntar X em N meses` → cálculo de quanto reservar por mês + barra de progresso |
+| 4 | **Dicas do Agente Financeiro** | Análise dos padrões de gasto do mês: maior categoria, assinaturas, frequência de alimentação, lembretes de meta e regra 50/30/20 |
+| 5 | **Relatórios por conversa** | Resumos de semana/mês/geral com receitas, gastos, saldo e top categorias |
+
+---
+
+## 📝 Prompt final (PRD) usado com a IA
+
+O PRD completo está em [`PRD.md`](PRD.md). Versão enviada ao Lovable/Copilot:
 
 ```text
 # Contexto
@@ -54,12 +116,12 @@ métricas. Usar tom educativo e linguagem acessível, em português.
 
 > *Adicione aqui os prints ou vídeos das suas interações com o Lovable/Copilot.*
 
-| Etapa | O que foi pedido | Resultado |
-| ----- | ---------------- | --------- |
-| Revisão do PRD | Refinar o prompt no Copilot Web | Prompt mais claro e direto |
-| Agente Financeiro | Definir tom de voz e comportamento do consultor | Agente acolhedor, educativo e sem julgamento |
-| Fluxo de Telas | Gerar fluxo conceitual das telas | Onboarding → Chat → Dashboard → Metas → Dicas |
-| Plano de MVP | Resumo das 5 funcionalidades + validação | Plano priorizado com métricas de sucesso |
+| Etapa | O que foi pedido à IA | Resultado |
+| ----- | --------------------- | --------- |
+| 1. Revisão do PRD | Refinar o prompt no Copilot Web | Prompt mais claro, direto e com entregável definido |
+| 2. Agente Financeiro | Definir comportamento e tom de voz | Consultor acolhedor, educativo e sem julgamento |
+| 3. Fluxo de Telas | Gerar fluxo conceitual das telas | Onboarding → Chat → Dashboard → Metas → Dicas |
+| 4. Plano de MVP | Resumo das 5 funcionalidades + validação | Plano priorizado com métricas de sucesso |
 
 <!-- Exemplo de como incluir as imagens:
 ![Prompt no Lovable](images/lovable-prompt.png)
@@ -68,19 +130,126 @@ métricas. Usar tom educativo e linguagem acessível, em português.
 
 ---
 
-## 🛠️ Protótipo funcional
+## 🧠 Como o Agente Financeiro funciona
 
-Além do conceito, este repositório inclui um **protótipo web funcional** do FinAI em [`app/`](app/)
-(React + Vite + TypeScript), que simula o Agente Financeiro com parsing de linguagem natural em
-português:
+O protótipo implementa localmente o comportamento definido no PRD, usando um **pipeline
+determinístico de 3 camadas** (sem chamadas externas):
 
-- Chat que interpreta comandos como *"gastei 45 no almoço"*, *"recebi 3000 de salário"* e
-  *"quero juntar 3000 em 6 meses"*;
-- Classificação automática de gastos por categoria com correção conversacional;
-- Dashboard com saldo, gastos por categoria, metas com barra de progresso e dicas do agente;
-- Persistência local (localStorage) — sem backend necessário.
+```mermaid
+flowchart LR
+    A["💬 Mensagem do usuário<br/>'gastei 45 no almoço'"] --> B["🧠 Parser de intenções<br/>src/lib/parser.ts"]
+    B --> C{"Intenção"}
+    C -->|despesa/receita| D["🏷️ Classificador<br/>src/lib/categories.ts"]
+    C -->|meta/resumo/dicas| E["📊 Motor de estatísticas<br/>src/lib/stats.ts"]
+    D --> F["🗄️ Estado + localStorage<br/>src/lib/store.ts"]
+    E --> F
+    F --> G["💬 Resposta do agente<br/>src/lib/brain.ts"]
+```
 
-### Como rodar
+| Intenção | Exemplos de comandos | Resposta do agente |
+|----------|----------------------|--------------------|
+| `expense` | "gastei 50 no mercado", "paguei 120 de luz ontem" | Confirma valor, categoria e oferece correção |
+| `income` | "recebi 3000 de salário", "ganhei 200 de freelance" | Registra receita e sugere reserva para metas |
+| `goal` | "quero juntar 3000 em 6 meses" | Cria meta, calcula valor mensal necessário |
+| `goal_progress` | "como estão minhas metas?" | Barras de progresso com % e valor mensal |
+| `summary` | "como foi minha semana?", "meu saldo do mês" | Receitas, gastos, saldo e top 3 categorias |
+| `tips` | "me dá dicas de economia" | Dicas baseadas nos padrões reais de gasto |
+| `recategorize` | "na verdade isso foi transporte" | Corrige a categoria da última transação |
+| `delete_last` | "apaga o último gasto" | Remove o último registro |
+| `help` / `unknown` | "ajuda", texto não reconhecido | Tutorial de comandos ou pedido de reformulação |
+
+**Detalhes de implementação:**
+
+- **Normalização PT-BR**: remoção de acentos e minúsculas antes do matching (`normalize()`);
+- **Extração de valores**: aceita `45`, `45,90` e `1.500` (milhar), ignorando números que são
+  durações temporais (`6 meses`, `2 anos`);
+- **Datas relativas**: `ontem`, `anteontem`, `semana passada`, `mês passado`;
+- **Classificação por scoring**: cada categoria tem palavras-chave; a de maior pontuação vence
+  (com empate favorecendo a primeira da lista);
+- **Dicas contextualizadas**: o motor cruza gastos do mês com regras (categoria >30% do total,
+  ≥3 assinaturas, ≥10 gastos em alimentação, progresso de metas <30%, regra 50/30/20).
+
+---
+
+## ✨ Recursos de interface e personalização
+
+- **Chat estilo mensageiro**: bolhas diferenciadas, avatar do agente, sugestões clicáveis,
+  renderização de negrito e "digitando…" simulado para resposta natural;
+- **Dashboard lateral em tempo real**: saldo total, receitas e gastos do mês, barras de gastos por
+  categoria, metas com progresso e últimas 12 transações;
+- **Painel Personalizar 🎨** (novo):
+  - **Seu nome** — o agente passa a te cumprimentar pelo nome;
+  - **Nome do app** — rebatiza o app na interface e nas respostas;
+  - **Cor de destaque** — 8 presets + cor personalizada via color picker; a cor propaga por CSS
+    variables para botões, gráficos, badges e balões do chat;
+  - Tudo persistido em `localStorage` (`finai-prefs-v1`);
+- **Tema dark** com variáveis CSS centralizadas e layout responsivo (sidebar vira topo no mobile);
+- **Persistência total no navegador**: transações, metas, histórico do chat e preferências
+  sobrevivem a reloads — sem backend, sem cadastro, sem tracking.
+
+---
+
+## 🏗️ Arquitetura do protótipo
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuário
+    participant C as Chat.tsx
+    participant P as parser.ts
+    participant B as brain.ts
+    participant S as store.ts (localStorage)
+
+    U->>C: "gastei 45 no almoço"
+    C->>P: parseIntent(texto)
+    P-->>C: { kind: 'expense', amount: 45, ... }
+    C->>B: respond(intent, finai, userName)
+    B->>S: addTransaction() + guessCategory()
+    S-->>B: estado atualizado
+    B-->>C: "Anotado! 💸 R$ 45,00 em 🍽️ Alimentação..."
+    C-->>U: bolha do agente + sidebar re-renderiza KPIs
+```
+
+**Por que 100% client-side?** Para o MVP do desafio, zero backend significa: deploy gratuito no
+GitHub Pages, privacidade total (nenhum dado sai do navegador) e foco total na experiência de
+conversa — que é exatamente o que o PRD pedia para validar.
+
+---
+
+## 📁 Estrutura do projeto
+
+```
+.
+├── PRD.md                      # Prompt final (Product Requirements Document)
+├── README.md                   # Este arquivo
+├── LICENSE                     # MIT
+├── .github/workflows/
+│   └── deploy.yml              # Build + deploy automático no GitHub Pages
+└── app/                        # Protótipo React + Vite + TypeScript
+    ├── index.html
+    ├── vite.config.ts          # base para GitHub Pages
+    ├── public/
+    │   └── finai-logo.svg
+    └── src/
+        ├── App.tsx             # Layout: sidebar + chat
+        ├── App.css             # Tema dark + variáveis de cor
+        ├── types.ts            # Transaction, Goal, ChatMessage, Tip
+        ├── lib/
+        │   ├── parser.ts       # Interpretação de intenções em PT-BR
+        │   ├── categories.ts   # Categorias + classificação por keywords
+        │   ├── stats.ts        # KPIs, metas, dicas do agente
+        │   ├── brain.ts        # Respostas do agente por intenção
+        │   ├── store.ts        # Estado global + localStorage
+        │   └── prefs.ts        # Preferências (nome, app, cor)
+        └── components/
+            ├── Chat.tsx        # Interface de conversa + lista de transações
+            ├── Sidebar.tsx     # Dashboard: KPIs, categorias, metas, dicas
+            └── Settings.tsx    # Painel de personalização
+```
+
+---
+
+## ⚙️ Executar localmente
 
 ```bash
 cd app
@@ -88,75 +257,78 @@ npm install
 npm run dev
 ```
 
-Depois acesse `http://localhost:5173`.
+Acesse `http://localhost:5173`. Para gerar o build de produção:
+
+```bash
+npm run build   # saída em app/dist
+npm run preview # serve o build localmente
+```
 
 ---
 
-## 💡 Conceito do App
+## 🚀 Deploy no GitHub Pages
 
-O **FinAI** transforma o controle financeiro em uma **conversa**. Em vez de abrir planilhas ou
-preencher formulários, o usuário simplesmente fala:
+O repositório publica automaticamente a cada push na `main` via GitHub Actions
+([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)):
 
-- *"Gastei 32 reais no mercado"* → o app registra, categoriza e atualiza o resumo do mês;
-- *"Quero juntar 3 mil para uma viagem"* → o app cria a meta, calcula a economia mensal necessária
-  e acompanha o progresso;
-- *"Como foi minha semana?"* → o app apresenta um resumo com destaques e um gráfico simples de
-  gastos por categoria, sempre com uma leitura em linguagem natural.
+1. **Settings → Pages → Source**: selecione **GitHub Actions**;
+2. O workflow roda `npm ci` → `npm run build` → publica `app/dist`;
+3. Demo em: **https://marceloasl99.github.io/dio-lab-vibe-coding-app-financas/**
 
-O diferencial está no **Agente Financeiro**: um consultor pessoal que analisa padrões de gasto e
-envia dicas proativas de economia, com tom leve e educativo — nunca constrangendo o usuário.
-
-### Funcionalidades do MVP
-
-1. **Registro de gastos via chat** em linguagem natural, com interpretação de valores e datas
-   relativas ("ontem", "semana passada");
-2. **Classificação automática** de transações por categoria, com correção conversacional;
-3. **Metas financeiras** com cálculo automático de quanto guardar por mês;
-4. **Dicas de economia** personalizadas baseadas nos padrões de gasto;
-5. **Relatórios conversacionais** (resumo semanal/mensal e gastos por categoria).
+O `base` do Vite já está configurado para o nome do repositório em `app/vite.config.ts`.
 
 ---
 
-## 🧠 Reflexão sobre o processo
+## 🧠 Reflexão sobre o processo de Vibe Coding
 
 ### O que funcionou bem
 
-- Escrever o **PRD antes de pedir qualquer coisa à IA** fez toda a diferença: quanto mais claro o
-  briefing, melhores e mais úteis foram as respostas.
-- Pedir entregas em etapas (agente → telas → MVP) evitou respostas genéricas e aproveitou melhor
-  o limite de interações do plano gratuito.
-- O tom de voz definido explicitamente ("educativo, acolhedor, sem julgamento") deixou o
-  conceito do agente muito mais consistente.
+- **Escrever o PRD antes de pedir qualquer coisa à IA** fez toda a diferença: quanto mais claro o
+  briefing (problema, público, funcionalidades, formato do entregável), melhores e mais úteis
+  foram as respostas.
+- **Pedir entregas em etapas** (agente → telas → MVP) evitou respostas genéricas e aproveitou
+  melhor o limite de interações do plano gratuito.
+- **Definir tom de voz explicitamente** ("educativo, acolhedor, sem julgamento") deixou o
+  conceito do agente consistente em todas as respostas.
+- **Vibe Coding não é só prompt**: transformar o conceito gerado pela IA em um protótipo real
+  exigiu decisões de arquitetura (parser determinístico, estado local, deploy estático) — a IA
+  guiou a visão, mas a execução técnica continuou sendo trabalho de engenharia.
 
 ### O que não funcionou como esperado
 
-- Primeiras versões do prompt eram muito genéricas ("crie um app de finanças") e geraram planos
-  rasos e clichês. Foi preciso detalhar público-alvo, funcionalidades e formato do entregável.
+- Primeiras versões do prompt eram genéricas ("crie um app de finanças") e geraram planos rasos
+  e clichês. Foi preciso detalhar público-alvo, funcionalidades e formato do entregável.
 - A IA tende a inventar funcionalidades demais; foi necessário pedir explicitamente para
   **priorizar um MVP** e justificar cada recurso.
+- O limite de 5 interações/dia do plano gratuito exigiu planejamento: prompts curtos e
+  assertivos renderam mais que prompts longos e exploratórios.
 
 ### O que aprendi sobre conversar com IAs
 
 - **Contexto é rei**: a IA não sabe o que eu quero até eu contar — problema, público e objetivo
-  precisam estar explícitos.
+  precisam estar explícitos no briefing.
 - **Iteração > perfeição**: prompts são rascunhos; revisar e refinar o texto (como se faz com
   qualquer briefing profissional) é parte central do processo.
-- **Restrições ajudam**: definir formato de saída ("plano de MVP com telas, recursos e
-  validação") e tom ("português, acessível") reduz muito o retrabalho.
-- Vibe Coding não é "a IA faz tudo": é **saber o que pedir, por quê, e como avaliar a resposta** —
-  a habilidade transferível é o pensamento estruturado, não o prompt em si.
+- **Restrições ajudam**: definir formato de saída e tom reduz muito o retrabalho.
+- A habilidade transferível do Vibe Coding não é "escrever prompts mágicos" — é **saber o que
+  pedir, por quê, e como avaliar criticamente a resposta**. Isso é pensamento estruturado,
+  exatamente o que o mercado procura.
 
 ---
 
-## 🚀 Como este conceito poderia virar produto
+## ⚠️ Limitações da demonstração
 
-- **Stack sugerida**: app mobile (React Native/Flutter) + backend com LLM para interpretar o chat
-  e classificar transações;
-- **MVP em fases**: Fase 1 — chat + registro/categorização; Fase 2 — metas; Fase 3 — dicas
-  proativas e relatórios;
-- **Validação**: medir % de transações registradas sem edição manual, frequência semanal de uso e
-  evolução do saldo das metas em testes com usuários reais.
+- O "Agente Financeiro" é um **parser determinístico**, não um LLM — interpreta um conjunto
+  conhecido de comandos em PT-BR e não compreende linguagem totalmente aberta;
+- Dados ficam **somente no navegador** (localStorage) — sem sincronização entre dispositivos,
+  sem backup em nuvem e sem multi-usuário;
+- Progresso de metas usa o **superávit do mês** (receitas − despesas) como proxy de quanto foi
+  reservado — uma simplificação didática;
+- Não há autenticação, criptografia de dados nem integração com instituições financeiras —
+  fora do escopo de uma demo educacional.
 
 ---
 
-*Desafio desenvolvido como parte do curso da DIO — Vibe Coding.*
+## 📜 Licença
+
+[MIT](LICENSE) © Marcelo
