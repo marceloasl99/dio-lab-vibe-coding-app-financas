@@ -1,6 +1,8 @@
 import type { FinAI } from '../lib/store';
+import type { PrefsApi } from '../lib/prefs';
 import { statsFor, totalBalance, goalProgress, formatBRL, generateTips } from '../lib/stats';
 import { TransactionList } from './Chat';
+import Settings from './Settings';
 
 function StatCard({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
@@ -11,8 +13,9 @@ function StatCard({ label, value, accent }: { label: string; value: string; acce
   );
 }
 
-export default function Sidebar({ finai }: { finai: FinAI }) {
+export default function Sidebar({ finai, prefsApi }: { finai: FinAI; prefsApi: PrefsApi }) {
   const { state } = finai;
+  const appName = prefsApi.prefs.appName.trim() || 'FinAI';
   const monthStats = statsFor(state.transactions, 'month');
   const balance = totalBalance(state.transactions);
   const maxCat = monthStats.byCategory[0]?.total ?? 1;
@@ -23,15 +26,15 @@ export default function Sidebar({ finai }: { finai: FinAI }) {
       <div className="brand">
         <span className="brand-logo">💰</span>
         <div>
-          <h1>FinAI</h1>
+          <h1>{appName}</h1>
           <p>Suas finanças por conversa</p>
         </div>
       </div>
 
       <div className="stats-grid">
-        <StatCard label="Saldo total" value={formatBRL(balance)} accent={balance >= 0 ? '#34d399' : '#f87171'} />
-        <StatCard label="Receitas do mês" value={formatBRL(monthStats.income)} accent="#34d399" />
-        <StatCard label="Gastos do mês" value={formatBRL(monthStats.expense)} accent="#f87171" />
+        <StatCard label="Saldo total" value={formatBRL(balance)} accent={balance >= 0 ? 'var(--accent)' : 'var(--danger)'} />
+        <StatCard label="Receitas do mês" value={formatBRL(monthStats.income)} accent="var(--accent)" />
+        <StatCard label="Gastos do mês" value={formatBRL(monthStats.expense)} accent="var(--danger)" />
       </div>
 
       {monthStats.byCategory.length > 0 && (
@@ -84,7 +87,9 @@ export default function Sidebar({ finai }: { finai: FinAI }) {
         <TransactionList finai={finai} />
       </section>
 
-      <button className="reset-btn" onClick={() => { if (confirm('Apagar todos os dados do FinAI?')) finai.resetAll(); }}>
+      <Settings prefsApi={prefsApi} />
+
+      <button className="reset-btn" onClick={() => { if (confirm('Apagar todos os dados do app?')) finai.resetAll(); }}>
         🗑️ Apagar todos os dados
       </button>
     </aside>

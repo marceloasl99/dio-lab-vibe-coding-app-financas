@@ -14,24 +14,16 @@ function dateWithOffset(offset: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-const ONBOARDING = `Oi! Eu sou o **FinAI**, seu consultor financeiro pessoal. 💰
-
-Pode me contar suas finanças do jeito que fala com um amigo:
-
-- 💸 "gastei 45 no almoço"
-- 💵 "recebi 3000 de salário"
-- 🎯 "quero juntar 3000 em 6 meses"
-- 📊 "como foi minha semana?"
-- 💡 "me dá dicas de economia"
-
-Vou registrar, classificar e organizar tudo automaticamente. Vamos começar?`;
-
-export function respond(intent: Intent, finai: FinAI): string {
+export function respond(intent: Intent, finai: FinAI, userName = ''): string {
   const { state, addTransaction, recategorizeLast, deleteLast, addGoal, addTip } = finai;
 
   switch (intent.kind) {
-    case 'greeting':
-      return 'Olá! Como estão suas finanças hoje? Me conta um gasto ou pergunte seu saldo. 😊';
+    case 'greeting': {
+      const name = userName.trim();
+      return name
+        ? `Olá, ${name}! 👋 Como estão suas finanças hoje? Me conta um gasto ou pergunte seu saldo.`
+        : 'Olá! 👋 Como estão suas finanças hoje? Me conta um gasto ou pergunte seu saldo.';
+    }
 
     case 'help':
       return `Claro! Aqui está o que eu sei fazer:
@@ -133,4 +125,3 @@ Pode usar valores como "45,90" ou "1.500". E datas como "ontem" ou "semana passa
   }
 }
 
-export { ONBOARDING };

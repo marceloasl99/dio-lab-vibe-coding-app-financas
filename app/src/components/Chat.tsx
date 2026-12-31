@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FinAI } from '../lib/store';
+import type { PrefsApi } from '../lib/prefs';
 import { parseIntent } from '../lib/parser';
-import { respond, ONBOARDING } from '../lib/brain';
+import { respond } from '../lib/brain';
 import { categoryById } from '../lib/categories';
 import { formatBRL } from '../lib/stats';
 
@@ -21,10 +22,11 @@ function renderText(text: string) {
   ));
 }
 
-export default function Chat({ finai }: { finai: FinAI }) {
+export default function Chat({ finai, prefsApi }: { finai: FinAI; prefsApi: PrefsApi }) {
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const { state, addMessage, completeOnboarding } = finai;
+  const { prefs } = prefsApi;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -32,21 +34,26 @@ export default function Chat({ finai }: { finai: FinAI }) {
 
   useEffect(() => {
     if (!state.onboardingDone && state.messages.length === 0) {
-      addMessage('agent', ONBOARDING);
+      const name = prefs.userName.trim();
+      const app = prefs.appName.trim() || 'FinAI';
+      const greeting = `Oi${name ? `, ${name}` : ''}! Eu sou o **${app}**, seu consultor financeiro pessoal. 💰\n\nPode me contar suas finanças do jeito que fala com um amigo:\n\n- 💸 "gastei 45 no almoço"\n- 💵 "recebi 3000 de salário"\n- 🎯 "quero juntar 3000 em 6 meses"\n- 📊 "como foi minha semana?"\n- 💡 "me dá dicas de economia"\n\nVou registrar, classificar e organizar tudo automaticamente. Vamos começar?`;
+      addMessage('agent', greeting);
       completeOnboarding();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function handleText(text: string) {
+    addMessage('user', text);
+    const intent = parseIntent(text);
+    setTimeout(() => addMessage('agent', respond(intent, finai, prefs.userName)), 350);
+  }
+
   function send() {
     const text = input.trim();
     if (!text) return;
     setInput('');
-    addMessage('user', text);
-    const intent = parseIntent(text);
-    const reply = respond(intent, finai);
-    // pequena simulação de "digitando" para mais natural
-    setTimeout(() => addMessage('agent', reply), 350);
+    handleText(text);
   }
 
   const suggestions = [
@@ -71,7 +78,7 @@ export default function Chat({ finai }: { finai: FinAI }) {
 
       <div className="chat-suggestions">
         {suggestions.map((s) => (
-          <button key={s} className="chip" onClick={() => { addMessage('user', s); const intent = parseIntent(s); setTimeout(() => addMessage('agent', respond(intent, finai)), 350); }}>
+          <button key={s} className="chip" onClick={() => handleText(s)}>
             {s}
           </button>
         ))}
